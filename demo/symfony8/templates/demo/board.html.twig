@@ -1,0 +1,59 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ board.title }}{% endblock %}
+
+{% block nowo_ui_page_header %}
+    {{ include(nowo_ui_partial('page_header'), {title: board.title, intro: 'Owner: ' ~ board.owner ~ '. Members join through a link created by the owner.'}) }}
+{% endblock %}
+
+{% block body %}
+    {% if new_url %}
+        <div class="nowo-ui-flash nowo-ui-flash--success" role="status" data-testid="demo-new-link">
+            <p>Copy this link now: it is shown only once (the bundle keeps only a hash). To copy it again later, rotate it.</p>
+            <p><code class="nowo-ui-code" data-testid="demo-new-link-url">{{ new_url }}</code></p>
+        </div>
+    {% endif %}
+
+    {% embed '@NowoUiKit/demo_platform/_section.html.twig' with {title: 'Members', kind: 'table', testid: 'demo-members', members: members} %}
+        {% block section_body %}
+            <ul class="nowo-ui-list">
+                {% for member in members %}
+                    <li data-testid="demo-member-{{ member.member }}">{{ member.member }} <span class="nowo-ui-badge">{{ member.role }}</span></li>
+                {% endfor %}
+            </ul>
+        {% endblock %}
+    {% endembed %}
+
+    {% if owner %}
+        <div class="nowo-ui-form-actions">{{ form(issue) }}</div>
+        {% embed '@NowoUiKit/demo_platform/_section.html.twig' with {title: 'Join links', intro: 'Active links of this board (label, last 4 characters, uses, expiry). Issue, rotate and revoke call JoinLinkOperations.', kind: 'table', testid: 'demo-links', empty: links is empty, state_message: 'No active link.', links: links, actions: actions} %}
+            {% block section_body %}
+                <table class="nowo-ui-data-table">
+                    <thead>
+                        <tr>
+                            <th scope="col">Label</th>
+                            <th scope="col">Ends with</th>
+                            <th scope="col">Uses</th>
+                            <th scope="col">Expires (UTC)</th>
+                            <th scope="col">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for link in links %}
+                            <tr data-testid="demo-link-row">
+                                <th scope="row">{{ link.label ? link.label.value : '-' }}</th>
+                                <td><code class="nowo-ui-code">…{{ link.hint.value }}</code></td>
+                                <td>{{ link.uses }}{{ link.maxUses ? ' / ' ~ link.maxUses : '' }}</td>
+                                <td>{{ link.expiresAt|date('Y-m-d H:i') }}</td>
+                                <td class="nowo-ui-row-actions nowo-ui-row-actions--text">
+                                    {{ form(actions[link.id.value].rotate, {attr: {class: 'nowo-ui-row-actions__form'}}) }}
+                                    {{ form(actions[link.id.value].revoke, {attr: {class: 'nowo-ui-row-actions__form'}}) }}
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            {% endblock %}
+        {% endembed %}
+    {% endif %}
+{% endblock %}

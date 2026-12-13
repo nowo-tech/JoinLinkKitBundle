@@ -1,0 +1,62 @@
+# Translations of NowoJoinLinkKitBundle (gl).
+join_link_kit:
+    page:
+        document_title: "Unirse"
+        join: "Unirme"
+        open: "Abrir"
+        sign_in: "Iniciar sesión"
+        create_account: "Crear conta"
+        sign_in_to_join: "Inicia sesión para unirte."
+        already_member: "Xa es membro."
+        starts_at: "Comeza"
+        expires_at: "Ligazón válida ata"
+        not_found:
+            title: "Esta ligazón non funciona"
+            intro: "Comproba que copiaches a ligazón completa ou pide unha nova a quen organiza."
+        no_pending:
+            title: "Volve abrir a túa ligazón"
+            intro: "Esta páxina funciona xusto despois de abrir unha ligazón para unirse. Volve abrir a ligazón que recibiches."
+        gone:
+            title: "Esta ligazón xa non se pode usar"
+            expired: "A ligazón caducou. Pide unha ligazón nova a quen organiza."
+            revoked: "A ligazón retirouse. Pide unha ligazón nova a quen organiza."
+            used_up: "A ligazón xa non ten prazas. Pide unha ligazón nova a quen organiza."
+        refused:
+            title: "Non podes unirte"
+        csrf:
+            title: "A solicitude caducou"
+            intro: "Volve á páxina para unirte e téntao de novo."
+        login:
+            title: "Inicia sesión para unirte"
+            intro: "Inicia sesión e volve abrir a túa ligazón."
+        rate_limited:
+            title: "Demasiados intentos"
+            intro: "Agarda un momento e téntao de novo."
+        conflict:
+            title: "Téntao de novo"
+            intro: "Outra persoa estaba a unirse no mesmo momento. Téntao de novo nun momento."
+        conflict_committed:
+            title: "Comproba antes de reintentar"
+            intro: "Parte da túa solicitude pode estar xa gardada. Volve abrir a páxina antes de reintentar."
+    refused:
+        not_eligible: "A túa conta non pode unirse agora mesmo."
+        resource_closed: "Xa non está aberto para unirse."
+        capacity: "Non quedan prazas."
+        blocked: "Non podes unirte a isto."
+        role_refused: "A ligazón concede un rol que non está permitido."
+        refused: "Non se acepta esta solicitude para unirse."
+    flash:
+        joined: "Uníchete."
+        already_member: "Xa es membro."
+    error:
+        JOIN_001: "A ligazón non existe."
+        JOIN_002: "A ligazón caducou."
+        JOIN_003: "A ligazón retirouse."
+        JOIN_004: "A ligazón non ten usos dispoñibles."
+        JOIN_005: "Rexeitouse a unión."
+        JOIN_006: "A solicitude non é válida."
+        JOIN_007: "Demasiadas ligazóns activas para este recurso."
+        JOIN_008: "Inicia sesión para unirte."
+        RATE_001: "Demasiadas solicitudes."
+        ACCESS_001: "Non se atopou."
+        ACCESS_002: "Acceso denegado."

@@ -1,0 +1,58 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Boards{% endblock %}
+
+{% block nowo_ui_page_header %}
+    {{ include(nowo_ui_partial('page_header'), {
+        title: 'Join Link Kit Bundle',
+        intro: 'Shareable join links for Symfony: the owner of a board creates a link, shares it in a group chat, and whoever opens it sees a short preview, signs in and joins. Only a hash of the token is stored; every link expires.',
+    }) }}
+{% endblock %}
+
+{% block body %}
+    {% set pending = nowo_join_link_pending_path() %}
+    {% if pending %}
+        <p class="nowo-ui-flash nowo-ui-flash--info" role="status" data-testid="demo-pending-join">You have a join in progress. <a class="nowo-ui-link" href="{{ pending }}">Continue joining</a></p>
+    {% endif %}
+
+    {% embed '@NowoUiKit/demo_platform/_section.html.twig' with {title: 'Boards', intro: 'Two group rides. Sign in as alice (owner of Saturday ride) to create a join link, then open it as carol in another browser.', kind: 'table', testid: 'demo-boards', boards: boards, user: app.user} %}
+        {% block section_body %}
+            <table class="nowo-ui-data-table">
+                <thead>
+                    <tr>
+                        <th scope="col">Board</th>
+                        <th scope="col">Owner</th>
+                        <th scope="col">You</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for board in boards %}
+                        <tr data-testid="demo-board-{{ board.id }}">
+                            <th scope="row">{{ board.title }}</th>
+                            <td>{{ board.owner }}</td>
+                            <td>
+                                {% if board.member %}
+                                    <a class="nowo-ui-link" href="{{ path('demo_board', {id: board.id}) }}" data-testid="demo-open-{{ board.id }}">Open (member)</a>
+                                {% elseif user %}
+                                    Not a member: ask the owner for a join link.
+                                {% else %}
+                                    <a class="nowo-ui-link" href="{{ path('demo_login') }}">Sign in</a>
+                                {% endif %}
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        {% endblock %}
+    {% endembed %}
+
+    {% embed '@NowoUiKit/demo_platform/_section.html.twig' with {title: 'Try it', kind: 'content', testid: 'demo-help', worker: worker} %}
+        {% block section_body %}
+            <ul class="nowo-ui-list">
+                <li>Users: <code class="nowo-ui-code">alice</code>, <code class="nowo-ui-code">bob</code>, <code class="nowo-ui-code">carol</code>; <code class="nowo-ui-code">make users</code> prints the password generated for this checkout.</li>
+                <li>Console: <code class="nowo-ui-code">bin/console nowo:join-link-kit:list board saturday-ride</code>, <code class="nowo-ui-code">nowo:join-link-kit:purge</code>, <code class="nowo-ui-code">nowo:join-link-kit:actor:forget carol --export</code>.</li>
+            </ul>
+            <p class="nowo-ui-muted">FrankenPHP: {{ worker ? 'worker mode (kernel kept alive, not reset)' : 'classic mode' }}.</p>
+        {% endblock %}
+    {% endembed %}
+{% endblock %}

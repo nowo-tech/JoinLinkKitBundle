@@ -1,0 +1,62 @@
+# Translations of NowoJoinLinkKitBundle (nl).
+join_link_kit:
+    page:
+        document_title: "Deelnemen"
+        join: "Deelnemen"
+        open: "Openen"
+        sign_in: "Inloggen"
+        create_account: "Account aanmaken"
+        sign_in_to_join: "Log in om deel te nemen."
+        already_member: "Je bent al lid."
+        starts_at: "Begint"
+        expires_at: "Link geldig tot"
+        not_found:
+            title: "Deze link werkt niet"
+            intro: "Controleer of je de hele link hebt gekopieerd, of vraag de organisator om een nieuwe."
+        no_pending:
+            title: "Open je link opnieuw"
+            intro: "Deze pagina werkt direct na het openen van een uitnodigingslink. Open de ontvangen link opnieuw."
+        gone:
+            title: "Deze link kan niet meer worden gebruikt"
+            expired: "De link is verlopen. Vraag de organisator om een nieuwe link."
+            revoked: "De link is ingetrokken. Vraag de organisator om een nieuwe link."
+            used_up: "De link heeft geen plaatsen meer. Vraag de organisator om een nieuwe link."
+        refused:
+            title: "Je kunt niet deelnemen"
+        csrf:
+            title: "Het verzoek is verlopen"
+            intro: "Ga terug naar de pagina en probeer het opnieuw."
+        login:
+            title: "Log in om deel te nemen"
+            intro: "Log in en open je link daarna opnieuw."
+        rate_limited:
+            title: "Te veel pogingen"
+            intro: "Wacht even en probeer het opnieuw."
+        conflict:
+            title: "Probeer het opnieuw"
+            intro: "Iemand anders nam op hetzelfde moment deel. Probeer het zo opnieuw."
+        conflict_committed:
+            title: "Controleer voordat je het opnieuw probeert"
+            intro: "Een deel van je verzoek is mogelijk al opgeslagen. Open de pagina opnieuw voordat je het nog eens probeert."
+    refused:
+        not_eligible: "Je account kan nu niet deelnemen."
+        resource_closed: "Deelnemen is niet meer mogelijk."
+        capacity: "Er is geen plaats meer."
+        blocked: "Je kunt hier niet aan deelnemen."
+        role_refused: "De link geeft een rol die niet is toegestaan."
+        refused: "Deze deelname wordt niet geaccepteerd."
+    flash:
+        joined: "Je doet nu mee."
+        already_member: "Je bent al lid."
+    error:
+        JOIN_001: "De link bestaat niet."
+        JOIN_002: "De link is verlopen."
+        JOIN_003: "De link is ingetrokken."
+        JOIN_004: "De link heeft geen gebruik meer over."
+        JOIN_005: "De deelname is geweigerd."
+        JOIN_006: "Het verzoek is ongeldig."
+        JOIN_007: "Te veel actieve links voor deze bron."
+        JOIN_008: "Log in om deel te nemen."
+        RATE_001: "Te veel verzoeken."
+        ACCESS_001: "Niet gevonden."
+        ACCESS_002: "Toegang geweigerd."

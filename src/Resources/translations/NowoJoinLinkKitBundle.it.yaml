@@ -1,0 +1,62 @@
+# Translations of NowoJoinLinkKitBundle (it).
+join_link_kit:
+    page:
+        document_title: "Partecipa"
+        join: "Partecipa"
+        open: "Apri"
+        sign_in: "Accedi"
+        create_account: "Crea un account"
+        sign_in_to_join: "Accedi per partecipare."
+        already_member: "Sei già membro."
+        starts_at: "Inizia"
+        expires_at: "Link valido fino al"
+        not_found:
+            title: "Questo link non funziona"
+            intro: "Verifica di aver copiato tutto il link o chiedine uno nuovo all'organizzatore."
+        no_pending:
+            title: "Apri di nuovo il tuo link"
+            intro: "Questa pagina funziona subito dopo aver aperto un link di invito. Apri di nuovo il link ricevuto."
+        gone:
+            title: "Questo link non è più utilizzabile"
+            expired: "Il link è scaduto. Chiedi un nuovo link all'organizzatore."
+            revoked: "Il link è stato ritirato. Chiedi un nuovo link all'organizzatore."
+            used_up: "Il link non ha più posti. Chiedi un nuovo link all'organizzatore."
+        refused:
+            title: "Non puoi partecipare"
+        csrf:
+            title: "La richiesta è scaduta"
+            intro: "Torna alla pagina di adesione e riprova."
+        login:
+            title: "Accedi per partecipare"
+            intro: "Accedi, poi apri di nuovo il tuo link."
+        rate_limited:
+            title: "Troppi tentativi"
+            intro: "Attendi un momento e riprova."
+        conflict:
+            title: "Riprova"
+            intro: "Qualcun altro stava partecipando nello stesso momento. Riprova tra poco."
+        conflict_committed:
+            title: "Controlla prima di riprovare"
+            intro: "Parte della richiesta potrebbe essere già salvata. Riapri la pagina prima di riprovare."
+    refused:
+        not_eligible: "Il tuo account non può partecipare in questo momento."
+        resource_closed: "Non è più aperto a nuove adesioni."
+        capacity: "Non ci sono più posti."
+        blocked: "Non puoi partecipare."
+        role_refused: "Il link concede un ruolo non consentito."
+        refused: "Questa adesione non è accettata."
+    flash:
+        joined: "Ti sei unito."
+        already_member: "Sei già membro."
+    error:
+        JOIN_001: "Il link non esiste."
+        JOIN_002: "Il link è scaduto."
+        JOIN_003: "Il link è stato ritirato."
+        JOIN_004: "Il link non ha più utilizzi."
+        JOIN_005: "L'adesione è stata rifiutata."
+        JOIN_006: "La richiesta non è valida."
+        JOIN_007: "Troppi link attivi per questa risorsa."
+        JOIN_008: "Accedi per partecipare."
+        RATE_001: "Troppe richieste."
+        ACCESS_001: "Non trovato."
+        ACCESS_002: "Accesso negato."

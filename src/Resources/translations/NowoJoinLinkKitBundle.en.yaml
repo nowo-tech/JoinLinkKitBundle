@@ -1,0 +1,62 @@
+# Translations of NowoJoinLinkKitBundle (en).
+join_link_kit:
+    page:
+        document_title: "Join"
+        join: "Join"
+        open: "Open"
+        sign_in: "Sign in"
+        create_account: "Create account"
+        sign_in_to_join: "Sign in to join."
+        already_member: "You are already a member."
+        starts_at: "Starts"
+        expires_at: "Link valid until"
+        not_found:
+            title: "This link does not work"
+            intro: "Check that you copied the whole link, or ask the organiser for a new one."
+        no_pending:
+            title: "Open your join link again"
+            intro: "This page works right after you open a join link. Open the link you received again."
+        gone:
+            title: "This link can no longer be used"
+            expired: "The link has expired. Ask the organiser for a new link."
+            revoked: "The link was withdrawn. Ask the organiser for a new link."
+            used_up: "The link has no places left. Ask the organiser for a new link."
+        refused:
+            title: "You cannot join"
+        csrf:
+            title: "The request expired"
+            intro: "Go back to the join page and try again."
+        login:
+            title: "Sign in to join"
+            intro: "Sign in, then open your join link again."
+        rate_limited:
+            title: "Too many attempts"
+            intro: "Wait a moment and try again."
+        conflict:
+            title: "Please try again"
+            intro: "Someone else was joining at the same moment. Try again in a moment."
+        conflict_committed:
+            title: "Please check before you retry"
+            intro: "Part of your request may already be saved. Open the page again before you retry."
+    refused:
+        not_eligible: "Your account cannot join right now."
+        resource_closed: "This is no longer open for joining."
+        capacity: "There is no room left."
+        blocked: "You cannot join this."
+        role_refused: "The link grants a role that is not allowed."
+        refused: "This join is not accepted."
+    flash:
+        joined: "You joined."
+        already_member: "You are already a member."
+    error:
+        JOIN_001: "The join link does not exist."
+        JOIN_002: "The join link has expired."
+        JOIN_003: "The join link has been revoked."
+        JOIN_004: "The join link has no uses left."
+        JOIN_005: "The join was refused."
+        JOIN_006: "The request is invalid."
+        JOIN_007: "Too many active links for this resource."
+        JOIN_008: "Sign in to join."
+        RATE_001: "Too many requests."
+        ACCESS_001: "Not found."
+        ACCESS_002: "Access denied."

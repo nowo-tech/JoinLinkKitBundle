@@ -1,0 +1,51 @@
+# Join Link Kit: share a link, people join a resource of your application. Every key is optional; the values below are
+# the defaults unless commented out. See docs/CONFIGURATION.md.
+nowo_join_link_kit:
+    # Per resource type (the type of a provider registered with #[AsJoinResourceProvider('board')]).
+    # resource_types:
+    #     board:
+    #         default_role: participant
+    #         default_expires_in: P7D      # every link expires
+    #         min_expires_in: PT5M
+    #         max_expires_in: P90D
+    #         max_uses_limit: 10000
+    #         manage_roles: ~              # ~ = security.manage_roles
+    # actor_resolver: App\Join\MyActorResolver   # a JoinActorResolverInterface (default: the user identifier)
+    doctrine:
+        entity_manager: ~          # EM whose connection holds the three tables (default EM); use your memberships' one
+        table_prefix: nowo_
+        mapping: xml               # xml | attribute
+    transaction:
+        max_replays: 3
+        grant_mode: in_transaction # in_transaction | after_commit (membership on another connection)
+        conflict_status: 409       # 409 | 503
+    limits:
+        max_active_per_resource: 20
+        list_page_size: 50
+    rate_limit:
+        preview: { limit: 60, interval: '1 minute' }
+        miss:    { limit: 20, interval: '15 minutes' }
+        accept:  { limit: 20, interval: '1 hour' }
+        issue:   { limit: 30, interval: '1 hour' }
+        cache_pool: cache.rate_limiter
+        # ip_salt: '%kernel.secret%'
+    retention:
+        closed_days: 30            # days an expired or revoked link is kept before the purge
+    web:
+        enabled: true              # public pages: GET /j/{token}, GET /j, POST /j/accept (needs UiKit, FormKit, CSRF)
+        path_prefix: /j
+        pending_ttl: PT1H
+        # login_route: app_login           # default: AuthKit's when installed
+        # register_route: app_register
+        # layout: layout/guest.html.twig
+    audit:
+        auditkit: true             # AuditKit action log when its recorder exists
+        log_level: notice
+    scheduler:
+        enabled: false             # daily purge schedule (needs symfony/scheduler and symfony/messenger)
+        frequency: '1 day'
+    security:
+        access_roles: [ROLE_USER]  # roles a signed-in user needs to join
+        manage_roles: []           # nobody may manage links by role until you map it (checker or access_check event)
+        recheck_issuer: true
+        hide_forbidden_resources: true

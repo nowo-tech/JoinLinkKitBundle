@@ -1,0 +1,4 @@
+# Join pages: GET /j/{token}, GET /j and POST /j/accept (web.path_prefix). Keep /j public in security.access_control.
+nowo_join_link_kit:
+    resource: .
+    type: nowo_join_link_kit

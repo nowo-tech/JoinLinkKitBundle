@@ -1,0 +1,62 @@
+# Translations of NowoJoinLinkKitBundle (de).
+join_link_kit:
+    page:
+        document_title: "Beitreten"
+        join: "Beitreten"
+        open: "Öffnen"
+        sign_in: "Anmelden"
+        create_account: "Konto erstellen"
+        sign_in_to_join: "Melde dich an, um beizutreten."
+        already_member: "Du bist bereits Mitglied."
+        starts_at: "Beginn"
+        expires_at: "Link gültig bis"
+        not_found:
+            title: "Dieser Link funktioniert nicht"
+            intro: "Prüfe, ob du den ganzen Link kopiert hast, oder bitte die Organisation um einen neuen."
+        no_pending:
+            title: "Öffne deinen Link erneut"
+            intro: "Diese Seite funktioniert direkt nach dem Öffnen eines Beitrittslinks. Öffne den erhaltenen Link erneut."
+        gone:
+            title: "Dieser Link kann nicht mehr verwendet werden"
+            expired: "Der Link ist abgelaufen. Bitte die Organisation um einen neuen Link."
+            revoked: "Der Link wurde zurückgezogen. Bitte die Organisation um einen neuen Link."
+            used_up: "Der Link hat keine Plätze mehr. Bitte die Organisation um einen neuen Link."
+        refused:
+            title: "Du kannst nicht beitreten"
+        csrf:
+            title: "Die Anfrage ist abgelaufen"
+            intro: "Geh zurück zur Beitrittsseite und versuche es erneut."
+        login:
+            title: "Melde dich zum Beitreten an"
+            intro: "Melde dich an und öffne deinen Link dann erneut."
+        rate_limited:
+            title: "Zu viele Versuche"
+            intro: "Warte einen Moment und versuche es erneut."
+        conflict:
+            title: "Bitte versuche es erneut"
+            intro: "Jemand anderes ist im selben Moment beigetreten. Versuche es gleich noch einmal."
+        conflict_committed:
+            title: "Bitte prüfe vor einem neuen Versuch"
+            intro: "Ein Teil deiner Anfrage ist eventuell schon gespeichert. Öffne die Seite erneut, bevor du es noch einmal versuchst."
+    refused:
+        not_eligible: "Dein Konto kann gerade nicht beitreten."
+        resource_closed: "Ein Beitritt ist nicht mehr möglich."
+        capacity: "Es ist kein Platz mehr frei."
+        blocked: "Du kannst hier nicht beitreten."
+        role_refused: "Der Link vergibt eine nicht erlaubte Rolle."
+        refused: "Dieser Beitritt wird nicht angenommen."
+    flash:
+        joined: "Du bist beigetreten."
+        already_member: "Du bist bereits Mitglied."
+    error:
+        JOIN_001: "Der Link existiert nicht."
+        JOIN_002: "Der Link ist abgelaufen."
+        JOIN_003: "Der Link wurde zurückgezogen."
+        JOIN_004: "Der Link hat keine Nutzungen mehr."
+        JOIN_005: "Der Beitritt wurde abgelehnt."
+        JOIN_006: "Die Anfrage ist ungültig."
+        JOIN_007: "Zu viele aktive Links für diese Ressource."
+        JOIN_008: "Melde dich zum Beitreten an."
+        RATE_001: "Zu viele Anfragen."
+        ACCESS_001: "Nicht gefunden."
+        ACCESS_002: "Zugriff verweigert."

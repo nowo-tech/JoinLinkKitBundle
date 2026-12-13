@@ -1,0 +1,62 @@
+# Translations of NowoJoinLinkKitBundle (ca).
+join_link_kit:
+    page:
+        document_title: "Unir-se"
+        join: "Unir-me"
+        open: "Obrir"
+        sign_in: "Inicia la sessió"
+        create_account: "Crea un compte"
+        sign_in_to_join: "Inicia la sessió per unir-te."
+        already_member: "Ja ets membre."
+        starts_at: "Comença"
+        expires_at: "Enllaç vàlid fins al"
+        not_found:
+            title: "Aquest enllaç no funciona"
+            intro: "Comprova que has copiat l'enllaç sencer o demana'n un de nou a qui organitza."
+        no_pending:
+            title: "Torna a obrir l'enllaç"
+            intro: "Aquesta pàgina funciona just després d'obrir un enllaç per unir-se. Torna a obrir l'enllaç que has rebut."
+        gone:
+            title: "Aquest enllaç ja no es pot fer servir"
+            expired: "L'enllaç ha caducat. Demana un enllaç nou a qui organitza."
+            revoked: "L'enllaç s'ha retirat. Demana un enllaç nou a qui organitza."
+            used_up: "L'enllaç ja no té places. Demana un enllaç nou a qui organitza."
+        refused:
+            title: "No et pots unir"
+        csrf:
+            title: "La sol·licitud ha caducat"
+            intro: "Torna a la pàgina per unir-te i torna-ho a provar."
+        login:
+            title: "Inicia la sessió per unir-te"
+            intro: "Inicia la sessió i torna a obrir l'enllaç."
+        rate_limited:
+            title: "Massa intents"
+            intro: "Espera un moment i torna-ho a provar."
+        conflict:
+            title: "Torna-ho a provar"
+            intro: "Una altra persona s'estava unint al mateix moment. Torna-ho a provar d'aquí a un moment."
+        conflict_committed:
+            title: "Comprova-ho abans de tornar-ho a provar"
+            intro: "Part de la sol·licitud pot estar ja desada. Torna a obrir la pàgina abans de tornar-ho a provar."
+    refused:
+        not_eligible: "El teu compte no es pot unir ara mateix."
+        resource_closed: "Ja no està obert per unir-se."
+        capacity: "No queden places."
+        blocked: "No t'hi pots unir."
+        role_refused: "L'enllaç concedeix un rol que no està permès."
+        refused: "No s'accepta aquesta sol·licitud per unir-se."
+    flash:
+        joined: "T'hi has unit."
+        already_member: "Ja ets membre."
+    error:
+        JOIN_001: "L'enllaç no existeix."
+        JOIN_002: "L'enllaç ha caducat."
+        JOIN_003: "L'enllaç s'ha retirat."
+        JOIN_004: "L'enllaç no té usos disponibles."
+        JOIN_005: "S'ha rebutjat la unió."
+        JOIN_006: "La sol·licitud no és vàlida."
+        JOIN_007: "Massa enllaços actius per a aquest recurs."
+        JOIN_008: "Inicia la sessió per unir-te."
+        RATE_001: "Massa sol·licituds."
+        ACCESS_001: "No s'ha trobat."
+        ACCESS_002: "Accés denegat."

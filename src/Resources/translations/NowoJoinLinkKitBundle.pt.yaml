@@ -1,0 +1,62 @@
+# Translations of NowoJoinLinkKitBundle (pt).
+join_link_kit:
+    page:
+        document_title: "Aderir"
+        join: "Aderir"
+        open: "Abrir"
+        sign_in: "Iniciar sessão"
+        create_account: "Criar conta"
+        sign_in_to_join: "Inicie sessão para aderir."
+        already_member: "Já é membro."
+        starts_at: "Começa"
+        expires_at: "Link válido até"
+        not_found:
+            title: "Este link não funciona"
+            intro: "Verifique se copiou o link completo ou peça um novo a quem organiza."
+        no_pending:
+            title: "Abra novamente o seu link"
+            intro: "Esta página funciona logo depois de abrir um link de adesão. Abra novamente o link que recebeu."
+        gone:
+            title: "Este link já não pode ser usado"
+            expired: "O link expirou. Peça um novo link a quem organiza."
+            revoked: "O link foi retirado. Peça um novo link a quem organiza."
+            used_up: "O link já não tem vagas. Peça um novo link a quem organiza."
+        refused:
+            title: "Não pode aderir"
+        csrf:
+            title: "O pedido expirou"
+            intro: "Volte à página de adesão e tente novamente."
+        login:
+            title: "Inicie sessão para aderir"
+            intro: "Inicie sessão e abra novamente o seu link."
+        rate_limited:
+            title: "Demasiadas tentativas"
+            intro: "Aguarde um momento e tente novamente."
+        conflict:
+            title: "Tente novamente"
+            intro: "Outra pessoa estava a aderir no mesmo momento. Tente novamente daqui a pouco."
+        conflict_committed:
+            title: "Verifique antes de tentar novamente"
+            intro: "Parte do seu pedido pode já estar guardada. Abra novamente a página antes de tentar outra vez."
+    refused:
+        not_eligible: "A sua conta não pode aderir neste momento."
+        resource_closed: "Já não está aberto a novas adesões."
+        capacity: "Já não há vagas."
+        blocked: "Não pode aderir a isto."
+        role_refused: "O link concede uma função que não é permitida."
+        refused: "Esta adesão não é aceite."
+    flash:
+        joined: "Aderiu."
+        already_member: "Já é membro."
+    error:
+        JOIN_001: "O link não existe."
+        JOIN_002: "O link expirou."
+        JOIN_003: "O link foi retirado."
+        JOIN_004: "O link já não tem utilizações."
+        JOIN_005: "A adesão foi recusada."
+        JOIN_006: "O pedido não é válido."
+        JOIN_007: "Demasiados links ativos para este recurso."
+        JOIN_008: "Inicie sessão para aderir."
+        RATE_001: "Demasiados pedidos."
+        ACCESS_001: "Não encontrado."
+        ACCESS_002: "Acesso negado."

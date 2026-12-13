@@ -1,0 +1,32 @@
+# Demo only: three in-memory users (alice owns "Saturday ride", bob owns "Sunday ride", carol owns nothing). The password
+# is generated per checkout by the container entrypoint (DEMO_PASSWORD in .env, never committed); `make users` prints it.
+security:
+    password_hashers:
+        Symfony\Component\Security\Core\User\InMemoryUser: plaintext
+    providers:
+        demo_users:
+            memory:
+                users:
+                    alice: { password: '%env(DEMO_PASSWORD)%', roles: [ROLE_USER] }
+                    bob:   { password: '%env(DEMO_PASSWORD)%', roles: [ROLE_USER] }
+                    carol: { password: '%env(DEMO_PASSWORD)%', roles: [ROLE_USER] }
+    firewalls:
+        dev:
+            pattern: ^/(_(profiler|wdt)|css|images|js|bundles)/
+            security: false
+        main:
+            lazy: true
+            provider: demo_users
+            form_login:
+                login_path: demo_login
+                check_path: demo_login
+                default_target_path: demo_home
+                enable_csrf: true
+            logout:
+                path: demo_logout
+                target: demo_home
+    access_control:
+        # The join pages (nowo_join_link_kit.web_path) are public; the bundle asks for a sign-in before joining.
+        - { path: '^/j(/|$)', roles: PUBLIC_ACCESS }
+        - { path: '^/boards(/|$)', roles: IS_AUTHENTICATED_FULLY }
+        - { path: '^/', roles: PUBLIC_ACCESS }

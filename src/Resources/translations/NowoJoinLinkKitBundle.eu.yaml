@@ -1,0 +1,62 @@
+# Translations of NowoJoinLinkKitBundle (eu).
+join_link_kit:
+    page:
+        document_title: "Batu"
+        join: "Batu"
+        open: "Ireki"
+        sign_in: "Hasi saioa"
+        create_account: "Sortu kontua"
+        sign_in_to_join: "Hasi saioa batzeko."
+        already_member: "Dagoeneko kidea zara."
+        starts_at: "Hasiera"
+        expires_at: "Esteka baliozkoa noiz arte"
+        not_found:
+            title: "Esteka honek ez du funtzionatzen"
+            intro: "Egiaztatu esteka osoa kopiatu duzula, edo eskatu berri bat antolatzaileari."
+        no_pending:
+            title: "Ireki berriro zure esteka"
+            intro: "Orri honek batzeko esteka ireki eta berehala funtzionatzen du. Ireki berriro jaso duzun esteka."
+        gone:
+            title: "Esteka hau ezin da gehiago erabili"
+            expired: "Esteka iraungi da. Eskatu esteka berri bat antolatzaileari."
+            revoked: "Esteka kendu egin da. Eskatu esteka berri bat antolatzaileari."
+            used_up: "Estekak ez du leku gehiagorik. Eskatu esteka berri bat antolatzaileari."
+        refused:
+            title: "Ezin zara batu"
+        csrf:
+            title: "Eskaera iraungi da"
+            intro: "Itzuli batzeko orrira eta saiatu berriro."
+        login:
+            title: "Hasi saioa batzeko"
+            intro: "Hasi saioa eta ireki berriro zure esteka."
+        rate_limited:
+            title: "Saiakera gehiegi"
+            intro: "Itxaron une bat eta saiatu berriro."
+        conflict:
+            title: "Saiatu berriro"
+            intro: "Beste norbait une berean batzen ari zen. Saiatu berriro une batean."
+        conflict_committed:
+            title: "Egiaztatu berriro saiatu aurretik"
+            intro: "Zure eskaeraren zati bat gordeta egon daiteke. Ireki berriro orria berriro saiatu aurretik."
+    refused:
+        not_eligible: "Zure kontua ezin da orain batu."
+        resource_closed: "Ez dago irekita batzeko."
+        capacity: "Ez dago leku gehiagorik."
+        blocked: "Ezin zara honetara batu."
+        role_refused: "Estekak baimenik gabeko rol bat ematen du."
+        refused: "Ez da batze hau onartzen."
+    flash:
+        joined: "Batu zara."
+        already_member: "Dagoeneko kidea zara."
+    error:
+        JOIN_001: "Esteka ez da existitzen."
+        JOIN_002: "Esteka iraungi da."
+        JOIN_003: "Esteka kendu egin da."
+        JOIN_004: "Estekak ez du erabilerarik geratzen."
+        JOIN_005: "Batzea ukatu da."
+        JOIN_006: "Eskaera ez da baliozkoa."
+        JOIN_007: "Esteka aktibo gehiegi baliabide honentzat."
+        JOIN_008: "Hasi saioa batzeko."
+        RATE_001: "Eskaera gehiegi."
+        ACCESS_001: "Ez da aurkitu."
+        ACCESS_002: "Sarbidea ukatuta."

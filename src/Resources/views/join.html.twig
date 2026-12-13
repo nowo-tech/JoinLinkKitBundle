@@ -1,0 +1,33 @@
+{#-
+  JoinLinkKit public join page (contract 11.1, REQ-UI-003 auth scaffold on the guest layout). Variables: page
+  (View\AuthPage: title, intro, error, Join form, Sign in / Create account / Open links), view (Domain JoinPreviewView
+  on the preview page, null on message pages). Every preview field is host data rendered escaped; no OpenGraph tags.
+-#}
+{% extends '@NowoUiKitBundle/page/auth.html.twig' %}
+
+{% block nowo_ui_auth_body %}
+    {% if view %}
+        {% set _b = page.bundle %}
+        {% set _p = view.preview %}
+        {% if _p.imagePath %}<img class="nowo-ui-media" src="{{ _p.imagePath }}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" data-testid="join-link-kit-image">{% endif %}
+        <dl class="nowo-ui-detail-list" data-testid="join-link-kit-details">
+            {% if _p.startsAt %}
+                <div>
+                    <dt>{{ 'join_link_kit.page.starts_at'|trans({}, 'NowoJoinLinkKitBundle') }}</dt>
+                    <dd data-testid="join-link-kit-starts-at"><time datetime="{{ _p.startsAt|date('c') }}">{{ _p.startsAt|date('Y-m-d H:i', _p.timezone ?? false) }}{% if _p.timezone %} ({{ _p.timezone }}){% endif %}</time></dd>
+                </div>
+            {% endif %}
+            {% for key, value in _p.extra %}
+                <div>
+                    <dt>{{ key|trans }}</dt>
+                    <dd>{{ value }}</dd>
+                </div>
+            {% endfor %}
+            <div>
+                <dt>{{ 'join_link_kit.page.expires_at'|trans({}, 'NowoJoinLinkKitBundle') }}</dt>
+                <dd data-testid="join-link-kit-expires-at"><time datetime="{{ view.expiresAt|date('c') }}">{{ view.expiresAt|date('Y-m-d H:i', _p.timezone ?? false) }}</time></dd>
+            </div>
+        </dl>
+    {% endif %}
+    {{ parent() }}
+{% endblock %}

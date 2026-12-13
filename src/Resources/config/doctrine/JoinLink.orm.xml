@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Read-only mapping of <prefix>join_link (the prefix and the binary collations are added by SchemaMetadataListener). -->
+<doctrine-mapping xmlns="http://doctrine-project.org/schemas/orm/doctrine-mapping"
+                  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                  xsi:schemaLocation="http://doctrine-project.org/schemas/orm/doctrine-mapping https://www.doctrine-project.org/schemas/orm/doctrine-mapping.xsd">
+    <entity name="Nowo\JoinLinkKitBundle\Infrastructure\Doctrine\Entity\JoinLink" table="join_link" read-only="true">
+        <indexes>
+            <index name="join_link_resource_idx" columns="resource_type,resource_id,revoked_at,expires_at"/>
+            <index name="join_link_expires_idx" columns="expires_at"/>
+            <index name="join_link_revoked_idx" columns="revoked_at"/>
+            <index name="join_link_issuer_idx" columns="issued_by"/>
+        </indexes>
+        <unique-constraints>
+            <unique-constraint name="join_link_token_uniq" columns="token_hash"/>
+        </unique-constraints>
+        <id name="id" type="string" column="id" length="36"/>
+        <field name="resourceType" type="string" column="resource_type" length="32"/>
+        <field name="resourceId" type="string" column="resource_id" length="128"/>
+        <field name="role" type="string" column="role" length="32"/>
+        <field name="label" type="string" column="label" length="80" nullable="true"/>
+        <field name="tokenHash" type="string" column="token_hash" length="64">
+            <options>
+                <option name="fixed">true</option>
+            </options>
+        </field>
+        <field name="tokenHint" type="string" column="token_hint" length="4">
+            <options>
+                <option name="fixed">true</option>
+            </options>
+        </field>
+        <field name="issuedBy" type="string" column="issued_by" length="190" nullable="true"/>
+        <field name="issuedAt" type="datetime_immutable" column="issued_at"/>
+        <field name="expiresAt" type="datetime_immutable" column="expires_at"/>
+        <field name="maxUses" type="integer" column="max_uses" nullable="true"/>
+        <field name="uses" type="integer" column="uses">
+            <options>
+                <option name="default">0</option>
+            </options>
+        </field>
+        <field name="revokedAt" type="datetime_immutable" column="revoked_at" nullable="true"/>
+        <field name="revokedBy" type="string" column="revoked_by" length="190" nullable="true"/>
+        <field name="revokeReason" type="string" column="revoke_reason" length="32" nullable="true"/>
+        <field name="rotatedFrom" type="string" column="rotated_from" length="36" nullable="true"/>
+        <field name="version" type="integer" column="version">
+            <options>
+                <option name="default">0</option>
+            </options>
+        </field>
+    </entity>
+</doctrine-mapping>

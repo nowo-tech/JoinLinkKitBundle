@@ -1,0 +1,4 @@
+  * Create the tables nowo_join_link, nowo_join_link_acceptance and nowo_join_link_resource_lock: <info>php bin/console doctrine:migrations:diff</> (or doctrine:schema:update)
+  * Write a provider (<comment>#[AsJoinResourceProvider('board')]</>, see docs/USAGE.md) and map who may manage links: <comment>security.manage_roles</>, your own checker or the <comment>nowo_join_link_kit.access_check</> event (nobody by default)
+  * Make the join pages public in <comment>security.access_control</>: <comment>- { path: '^/j', roles: PUBLIC_ACCESS }</>
+  * Issue a link from a controller with <info>JoinLinkOperations::issue()</>, list links with <info>nowo:join-link-kit:list</> and schedule <info>nowo:join-link-kit:purge</> (or enable scheduler.enabled)

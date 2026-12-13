@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Read-only mapping of <prefix>join_link_acceptance (the prefix and the binary collations are added by SchemaMetadataListener). -->
+<doctrine-mapping xmlns="http://doctrine-project.org/schemas/orm/doctrine-mapping"
+                  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                  xsi:schemaLocation="http://doctrine-project.org/schemas/orm/doctrine-mapping https://www.doctrine-project.org/schemas/orm/doctrine-mapping.xsd">
+    <entity name="Nowo\JoinLinkKitBundle\Infrastructure\Doctrine\Entity\JoinLinkAcceptance" table="join_link_acceptance" read-only="true">
+        <indexes>
+            <index name="join_link_acceptance_joiner_idx" columns="joiner_ref"/>
+        </indexes>
+        <unique-constraints>
+            <unique-constraint name="join_link_acceptance_uniq" columns="link_id,joiner_ref"/>
+        </unique-constraints>
+        <id name="id" type="string" column="id" length="36"/>
+        <many-to-one field="link" target-entity="Nowo\JoinLinkKitBundle\Infrastructure\Doctrine\Entity\JoinLink">
+            <join-column name="link_id" referenced-column-name="id" nullable="false" on-delete="CASCADE"/>
+        </many-to-one>
+        <field name="joinerRef" type="string" column="joiner_ref" length="190"/>
+        <field name="outcome" type="string" column="outcome" length="16"/>
+        <field name="acceptedAt" type="datetime_immutable" column="accepted_at"/>
+    </entity>
+</doctrine-mapping>

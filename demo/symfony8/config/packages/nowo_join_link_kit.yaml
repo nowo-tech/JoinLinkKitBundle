@@ -1,0 +1,12 @@
+# Demo configuration. One resource type ("board"); only the owner of a board may issue, rotate or revoke its links
+# (App\Join\BoardOwnerAccessChecker, deny by default otherwise). The join pages sign in through the demo login; the demo
+# has no sign-up page, so "Create account" is hidden.
+nowo_join_link_kit:
+    resource_types:
+        board:
+            default_role: participant
+            default_expires_in: P7D
+    security:
+        access_checker: App\Join\BoardOwnerAccessChecker
+    web:
+        login_route: demo_login

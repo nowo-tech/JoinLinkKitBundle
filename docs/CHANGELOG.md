@@ -1,0 +1,75 @@
+# Changelog
+
+All notable changes to this project are documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to
+[Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+First release (0.1.0): core, PHP operations and the public join pages. The manage UI, the JSON API v1 and QR codes are
+planned for 0.2.0 ([ROADMAP.md](ROADMAP.md)). Design and owner answers: [CONTRACT.md](CONTRACT.md).
+
+### Added
+
+- **Links and tokens**: `jl1_` + 43 base64url characters (32 random bytes), shown once in the issue / rotate result,
+  stored only as a lowercase hex SHA-256 (`CHAR(64)`, unique index, `hash_equals` re-check); a label and the last four
+  characters (hint) identify a link in lists. Every link expires (default `P7D`, bounds `PT5M` to `P90D` per resource
+  type), may carry a use cap, can be revoked at once and rotated ("copy again" is a rotate). At most 20 open links per
+  resource, enforced exactly by a per-resource lock row.
+- **Providers**: `JoinResourceProviderInterface` (`type`, `preview`, `validateGrant`, `isMember`, `grant`,
+  `landingPath`), the optional `AbstractJoinResourceProvider` for standard hosts and `#[AsJoinResourceProvider]`
+  registration (or the tag `nowo_join_link_kit.resource_provider`). `JoinPreview` has no slot for members, counts,
+  e-mails or ids.
+- **Operations**: `JoinLinkOperations::{issue, rotate, revoke, list, browse, locate, preview, accept, purgeResource,
+  purgeClosed, forgetActor, exportActor}` with access re-checked on every manage call.
+- **Accept**: idempotent (a replay by someone already admitted answers `AlreadyAccepted`, an existing member consumes no
+  use), row lock on the link, unique `(link_id, joiner_ref)`, the host `grant()` inside the same write unit
+  (`transaction.grant_mode: in_transaction`, default) or after the commit with compensation (`after_commit`,
+  at-least-once). The issuer's right is re-checked at preview and accept (`security.recheck_issuer`); a link whose
+  issuer lost it behaves as revoked (`issuer_lost_right`).
+- **Public join pages** (UiKit + FormKit, `web.enabled`): `GET /j/{token}` moves the link into the session and answers
+  `303` to `GET /j`; `GET /j` shows the host's preview with Sign in / Create account / Join / Open; `POST /j/accept`
+  needs a signed-in user and a CSRF token and uses the session link only. Dead links answer `404` (unknown) or `410`
+  with the reason (`expired`, `revoked`, `used_up`). Configurable prefix (`web.path_prefix`), layout, login and register
+  routes; Twig function `nowo_join_link_pending_path()` for a "continue joining" banner; template
+  `@NowoJoinLinkKitBundle/join.html.twig` overridable per host; FormKit profile `join_link_kit`.
+- **Concurrency** (REQ-RUNTIME-003): write units on `nowo-tech/transaction-doctrine` (replays up to
+  `transaction.max_replays`, default 3, `CONFLICT_001` / `CONFLICT_002` with `CommitLedger`), `409` by default
+  (`transaction.conflict_status` 409 or 503), `Retry-After` only when nothing committed, `X-Conflict-Code` header.
+- **Rate limits** on preview (60 per minute), unknown tokens (20 per 15 minutes), accept (20 per hour) and issue (30 per
+  hour) on `symfony/rate-limiter` (pool `cache.rate_limiter`); keys are SHA-256 of a salted client IP (IPv6 per /64);
+  `429` with `Retry-After` (`RATE_001`).
+- **Access**: deny by default (`security.manage_roles` empty), `JoinLinkAccessCheckerInterface` (`canManage`,
+  `canIssueByRef`), role-based and allow-all (demo) checkers, the `nowo_join_link_kit.access_check` event
+  (`JoinLinkAccessCheckEvent`), `security.access_roles` for joiners, `hide_forbidden_resources` (`ACCESS_001` /
+  `ACCESS_002`).
+- **Events and audit** after the commit: `JoinLinkIssuedEvent`, `JoinLinkRotatedEvent`, `JoinLinkRevokedEvent`,
+  `JoinLinkAcceptedEvent`, `JoinLinkRefusedEvent`, `JoinLinksPurgedEvent`; PSR-3 audit sink (channel `join_link_kit`) and
+  the AuditKit bridge. No token, hash or URL in any of them.
+- **Bridges**: AuditKit (audit sink), AuthKit (sign-in and register routes default to AuthKit's; Create account only
+  when the container parameter `nowo_auth_kit.registration_mode` is `always`, so a join link never opens registration),
+  Scheduler (`scheduler.enabled`: daily purge schedule `nowo_join_link_kit`).
+- **Console**: `nowo:join-link-kit:list`, `nowo:join-link-kit:purge` (closed links past `retention.closed_days`, default
+  30, or one resource) and `nowo:join-link-kit:actor:forget` (`--export` prints what is held).
+- **Storage**: tables `nowo_join_link`, `nowo_join_link_acceptance` and `nowo_join_link_resource_lock` (prefix
+  configurable), mapped read-only (XML or attributes) and written through DBAL; binary NO PAD collations on MySQL /
+  MariaDB; UTC timestamps with second precision. SQLite, MySQL 8.4 and 9.7, MariaDB 11.4 and PostgreSQL 17 in CI.
+- **Contract test kit**: `Nowo\JoinLinkKitBundle\Testing\JoinResourceProviderContractTestCase`.
+- **Strict configuration tree** (`nowo_join_link_kit`), Flex recipe, 10 locales (en, es, it, fr, pt, de, nl, ca, eu, gl,
+  domain `NowoJoinLinkKitBundle`), FrankenPHP worker mode without kernel reset (worker test: 300 mixed requests, two
+  clients, memory bound 2 MiB), Deptrac layers, PHPStan level max, Igor, 100 % coverage.
+- PHP `>=8.2 <8.7`; Symfony `^7.4 || ^8.0`. CI adds a forward-compatibility workflow with a PHP 8.6 cell and a
+  Symfony 8.2 cell (release candidates, allowed to fail until 8.2.0 is stable).
+
+### Security
+
+- Only the SHA-256 of a token is stored; the token is never logged, evented, audited, kept in the session or put in a
+  message; `JoinToken` redacts itself.
+- The token leaves the URL at once (session move and `303` to `/j`); responses carry `Cache-Control: private, no-store`,
+  `Referrer-Policy: no-referrer`, `X-Robots-Tag: noindex, nofollow`, `X-Frame-Options: DENY` and
+  `Content-Security-Policy: frame-ancestors 'none'`; no OpenGraph tags.
+- GET never changes anything; joining is a POST with a CSRF token bound to the link, and the container refuses to
+  compile with the pages on and form CSRF off.
+- Managing links is denied by default; a join link never bypasses AuthKit's `invite_only` registration.
+- The security audit of 0.1.0 (REQ-SEC-004) is required before the first tag.

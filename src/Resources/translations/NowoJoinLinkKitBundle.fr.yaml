@@ -1,0 +1,62 @@
+# Translations of NowoJoinLinkKitBundle (fr).
+join_link_kit:
+    page:
+        document_title: "Rejoindre"
+        join: "Rejoindre"
+        open: "Ouvrir"
+        sign_in: "Se connecter"
+        create_account: "Créer un compte"
+        sign_in_to_join: "Connectez-vous pour rejoindre."
+        already_member: "Vous êtes déjà membre."
+        starts_at: "Début"
+        expires_at: "Lien valable jusqu'au"
+        not_found:
+            title: "Ce lien ne fonctionne pas"
+            intro: "Vérifiez que vous avez copié le lien en entier, ou demandez-en un nouveau à l'organisateur."
+        no_pending:
+            title: "Rouvrez votre lien"
+            intro: "Cette page fonctionne juste après l'ouverture d'un lien. Rouvrez le lien reçu."
+        gone:
+            title: "Ce lien ne peut plus être utilisé"
+            expired: "Le lien a expiré. Demandez un nouveau lien à l'organisateur."
+            revoked: "Le lien a été retiré. Demandez un nouveau lien à l'organisateur."
+            used_up: "Le lien n'a plus de places. Demandez un nouveau lien à l'organisateur."
+        refused:
+            title: "Vous ne pouvez pas rejoindre"
+        csrf:
+            title: "La demande a expiré"
+            intro: "Revenez à la page et réessayez."
+        login:
+            title: "Connectez-vous pour rejoindre"
+            intro: "Connectez-vous, puis rouvrez votre lien."
+        rate_limited:
+            title: "Trop de tentatives"
+            intro: "Patientez un instant et réessayez."
+        conflict:
+            title: "Veuillez réessayer"
+            intro: "Quelqu'un d'autre rejoignait au même moment. Réessayez dans un instant."
+        conflict_committed:
+            title: "Vérifiez avant de réessayer"
+            intro: "Une partie de votre demande est peut-être déjà enregistrée. Rouvrez la page avant de réessayer."
+    refused:
+        not_eligible: "Votre compte ne peut pas rejoindre pour le moment."
+        resource_closed: "Ce n'est plus ouvert aux nouveaux membres."
+        capacity: "Il n'y a plus de place."
+        blocked: "Vous ne pouvez pas rejoindre."
+        role_refused: "Le lien accorde un rôle qui n'est pas autorisé."
+        refused: "Cette adhésion n'est pas acceptée."
+    flash:
+        joined: "Vous avez rejoint."
+        already_member: "Vous êtes déjà membre."
+    error:
+        JOIN_001: "Le lien n'existe pas."
+        JOIN_002: "Le lien a expiré."
+        JOIN_003: "Le lien a été retiré."
+        JOIN_004: "Le lien n'a plus d'utilisations."
+        JOIN_005: "L'adhésion a été refusée."
+        JOIN_006: "La demande n'est pas valide."
+        JOIN_007: "Trop de liens actifs pour cette ressource."
+        JOIN_008: "Connectez-vous pour rejoindre."
+        RATE_001: "Trop de requêtes."
+        ACCESS_001: "Introuvable."
+        ACCESS_002: "Accès refusé."

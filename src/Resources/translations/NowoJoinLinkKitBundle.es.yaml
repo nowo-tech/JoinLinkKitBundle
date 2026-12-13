@@ -1,0 +1,62 @@
+# Translations of NowoJoinLinkKitBundle (es).
+join_link_kit:
+    page:
+        document_title: "Unirse"
+        join: "Unirme"
+        open: "Abrir"
+        sign_in: "Iniciar sesión"
+        create_account: "Crear cuenta"
+        sign_in_to_join: "Inicia sesión para unirte."
+        already_member: "Ya eres miembro."
+        starts_at: "Empieza"
+        expires_at: "Enlace válido hasta"
+        not_found:
+            title: "Este enlace no funciona"
+            intro: "Comprueba que has copiado el enlace completo o pide uno nuevo a quien organiza."
+        no_pending:
+            title: "Vuelve a abrir tu enlace"
+            intro: "Esta página funciona justo después de abrir un enlace para unirse. Vuelve a abrir el enlace que recibiste."
+        gone:
+            title: "Este enlace ya no se puede usar"
+            expired: "El enlace ha caducado. Pide un enlace nuevo a quien organiza."
+            revoked: "El enlace se ha retirado. Pide un enlace nuevo a quien organiza."
+            used_up: "El enlace ya no tiene plazas. Pide un enlace nuevo a quien organiza."
+        refused:
+            title: "No puedes unirte"
+        csrf:
+            title: "La solicitud ha caducado"
+            intro: "Vuelve a la página para unirte e inténtalo de nuevo."
+        login:
+            title: "Inicia sesión para unirte"
+            intro: "Inicia sesión y vuelve a abrir tu enlace."
+        rate_limited:
+            title: "Demasiados intentos"
+            intro: "Espera un momento e inténtalo de nuevo."
+        conflict:
+            title: "Inténtalo de nuevo"
+            intro: "Otra persona se estaba uniendo en el mismo momento. Inténtalo de nuevo en un momento."
+        conflict_committed:
+            title: "Comprueba antes de reintentar"
+            intro: "Parte de tu solicitud puede estar ya guardada. Vuelve a abrir la página antes de reintentar."
+    refused:
+        not_eligible: "Tu cuenta no puede unirse ahora mismo."
+        resource_closed: "Ya no está abierto para unirse."
+        capacity: "No quedan plazas."
+        blocked: "No puedes unirte a esto."
+        role_refused: "El enlace concede un rol que no está permitido."
+        refused: "No se acepta esta solicitud para unirse."
+    flash:
+        joined: "Te has unido."
+        already_member: "Ya eres miembro."
+    error:
+        JOIN_001: "El enlace no existe."
+        JOIN_002: "El enlace ha caducado."
+        JOIN_003: "El enlace se ha retirado."
+        JOIN_004: "El enlace no tiene usos disponibles."
+        JOIN_005: "Se ha rechazado la unión."
+        JOIN_006: "La solicitud no es válida."
+        JOIN_007: "Demasiados enlaces activos para este recurso."
+        JOIN_008: "Inicia sesión para unirte."
+        RATE_001: "Demasiadas solicitudes."
+        ACCESS_001: "No encontrado."
+        ACCESS_002: "Acceso denegado."
