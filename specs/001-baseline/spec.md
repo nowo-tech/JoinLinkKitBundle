@@ -101,6 +101,7 @@ test kit in `src/Testing`. The manage UI, the JSON API v1 and QR codes are 0.2.0
 | FR-PRIVACY-001 | Export and forget of an actor. |
 | FR-AUTH-001 | Registration availability (AuthKit bridge, open default) and sign-in / sign-up routes. |
 | FR-TESTKIT-001 | Provider contract test kit. |
+| FR-SETTINGS-001 | Runtime settings port (REQ-RUNTIME-004): `.env` or database values, clamped, env-only settings kept from the configuration. |
 | FR-I18N-001 | Translations of the pages in 10 locales (domain `NowoJoinLinkKitBundle`). |
 
 ## Success criteria

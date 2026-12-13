@@ -6,12 +6,14 @@
 
 Scope: every file under `src/` (PHP classes, interfaces and enums, the Doctrine XML mappings, the Twig template, the
 translation catalogues; `src/Testing` ships with the package and counts as production). Audit command:
-`find src -type f | wc -l` → **126**. Requirement IDs are defined in [`spec.md`](spec.md#functional-requirements).
+`find src -type f | wc -l` → **128**. Requirement IDs are defined in [`spec.md`](spec.md#functional-requirements).
 
 | Source file | Spec section | Requirement IDs |
 | --- | --- | --- |
+| `src/Application/ConfiguredJoinLinkSettingsProvider.php` | Bundle and DI | FR-BUNDLE-001, FR-SETTINGS-001 |
+| `src/Application/JoinLinkKitSettingsProviderInterface.php` | Bundle and DI | FR-SETTINGS-001 |
 | `src/Application/JoinLinkOperations.php` | Operations | FR-ISSUE-001, FR-ACCEPT-001, FR-CONC-001, FR-RETENTION-001, FR-PRIVACY-001 |
-| `src/Application/JoinLinkSettings.php` | Bundle and DI | FR-BUNDLE-001, FR-BUNDLE-002 |
+| `src/Application/JoinLinkSettings.php` | Bundle and DI | FR-BUNDLE-001, FR-BUNDLE-002, FR-SETTINGS-001 |
 | `src/Application/LandingPath.php` | Bundle and DI | FR-BUNDLE-001, FR-BUNDLE-002 |
 | `src/Application/ProviderRegistry.php` | Provider SPI | FR-PROVIDER-001 |
 | `src/Application/ResourceTypeSettings.php` | Bundle and DI | FR-BUNDLE-001, FR-BUNDLE-002 |
@@ -137,5 +139,5 @@ translation catalogues; `src/Testing` ships with the package and counts as produ
 | `src/Resources/views/join.html.twig` | Web pages | FR-WEB-001 |
 | `src/Testing/JoinResourceProviderContractTestCase.php` | Contract test kit | FR-TESTKIT-001 |
 
-| Total production sources | 126 / 126 |
+| Total production sources | 128 / 128 |
 | --- | --- |
