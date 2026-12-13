@@ -1,0 +1,48 @@
+{
+    "name": "nowo-tech/join-link-kit-bundle",
+    "description": "Expiring, revocable join links for Symfony: hashed shown-once tokens, use limits, minimal preview and atomic accept that grants membership through a host port. FrankenPHP worker safe.",
+    "type": "symfony-bundle",
+    "license": "MIT",
+    "keywords": [
+        "ddd",
+        "frankenphp",
+        "invitation",
+        "join-link",
+        "membership",
+        "nowo",
+        "php",
+        "symfony",
+        "symfony-bundle",
+        "tokens"
+    ],
+    "homepage": "https://github.com/nowo-tech/JoinLinkKitBundle",
+    "support": {
+        "issues": "https://github.com/nowo-tech/JoinLinkKitBundle/issues",
+        "source": "https://github.com/nowo-tech/JoinLinkKitBundle",
+        "docs": "https://github.com/nowo-tech/JoinLinkKitBundle/tree/main/docs",
+        "changelog": "https://github.com/nowo-tech/JoinLinkKitBundle/blob/main/docs/CHANGELOG.md"
+    },
+    "authors": [
+        {
+            "name": "Héctor Franco Aceituno",
+            "email": "hectorfranco@nowo.tech",
+            "homepage": "https://github.com/HecFranco",
+            "role": "Developer"
+        },
+        {
+            "name": "Nowo.tech",
+            "homepage": "https://nowo.tech"
+        }
+    ],
+    "require": {
+        "php": ">=8.2 <8.7",
+        "symfony/framework-bundle": "^7.4 || ^8.0"
+    },
+    "autoload": {
+        "psr-4": {
+            "Nowo\\JoinLinkKitBundle\\": "src/"
+        }
+    },
+    "minimum-stability": "stable",
+    "prefer-stable": true
+}
