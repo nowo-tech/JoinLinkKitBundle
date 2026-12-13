@@ -17,8 +17,9 @@
 
 ```bash
 composer require nowo-tech/join-link-kit-bundle
+# installed with it: symfony/form, symfony/twig-bundle, twig/extra-bundle and twig/string-extra (REQ-TWIG-004)
 # the public join pages (web.enabled, on by default)
-composer require symfony/security-bundle symfony/security-csrf symfony/form symfony/twig-bundle
+composer require symfony/security-bundle symfony/security-csrf
 composer require nowo-tech/ui-kit-bundle nowo-tech/form-kit-bundle
 # optional
 composer require symfony/translation              # translated pages and messages (10 locales)
@@ -160,13 +161,19 @@ refuses to compile otherwise (`CsrfProtectionPass`). The pages also need a sessi
 | Package | What it adds | Switch |
 | --- | --- | --- |
 | `symfony/security-bundle` | The signed-in joiner, the role-based checker with the role hierarchy, the user identifier as actor | Needed by `web.enabled` |
-| `symfony/security-csrf`, `symfony/form`, `symfony/twig-bundle`, `nowo-tech/ui-kit-bundle` ^2.74.1, `nowo-tech/form-kit-bundle` ^2.25.1 | The public join pages | `web.enabled: true` (default) |
+| `symfony/security-csrf`, `nowo-tech/ui-kit-bundle` ^2.74.1, `nowo-tech/form-kit-bundle` ^2.25.1 | The public join pages | `web.enabled: true` (default) |
 | `nowo-tech/audit-kit-bundle` | Audit entries in the action log | `audit.auditkit: true` (default); used only when the recorder service exists |
 | `nowo-tech/auth-kit-bundle` | Sign in / Create account buttons (routes `nowo_auth_kit_login` / `nowo_auth_kit_register`); registration availability from `nowo_auth_kit.registration_mode` | Automatic when AuthKit is registered |
 | `symfony/translation` | Translated pages and messages (10 locales) | Automatic |
 | `symfony/scheduler` with `symfony/messenger` | Schedule `nowo_join_link_kit`: purge of closed links | `scheduler.enabled: true` |
 
 A missing package for an enabled feature fails the container build with a message naming the package.
+
+### Twig Extra
+
+The bundle requires `twig/extra-bundle` and `twig/string-extra` (REQ-TWIG-004). Enable
+`Twig\Extra\TwigExtraBundle\TwigExtraBundle` in `config/bundles.php` (Symfony Flex does it on install) in every app
+that renders `@NowoJoinLinkKitBundle/...` templates, including overrides that use Extra filters.
 
 ## First provider and first link
 

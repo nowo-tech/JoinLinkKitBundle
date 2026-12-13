@@ -1,7 +1,7 @@
 # Join Link Kit Bundle demo (Symfony 8.1, FrankenPHP worker, MySQL 8.4)
 
 ```bash
-make up       # http://localhost:8271 (127.0.0.1 only)
+make up       # http://localhost:8291 (127.0.0.1 only)
 make users    # prints the demo users (alice, bob, carol) and the password generated for this checkout
 make verify   # HTTP 200 on /
 make down

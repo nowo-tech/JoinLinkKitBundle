@@ -11,7 +11,7 @@ SERVICE_PHP := php
 help:
 	@echo "Join Link Kit Bundle Demo - Symfony 8"
 	@echo ""
-	@echo "  make up           Start containers (FrankenPHP on port \$${PORT:-8271})"
+	@echo "  make up           Start containers (FrankenPHP on port \$${PORT:-8291})"
 	@echo "  make down         Stop containers"
 	@echo "  make build        Build image (no cache)"
 	@echo "  make install      Install dependencies in container"
@@ -40,13 +40,13 @@ up:
 	@sleep 5
 	@# The entrypoint runs the first composer install and the schema, then starts FrankenPHP: wait for the server
 	@# instead of racing that install on the shared vendor/ (up to 15 minutes on a cold cache).
-	@PORT=$$(grep "^PORT=" .env 2>/dev/null | cut -d= -f2 | tr -d '\r'); [ -z "$$PORT" ] && PORT=8271; \
+	@PORT=$$(grep "^PORT=" .env 2>/dev/null | cut -d= -f2 | tr -d '\r'); [ -z "$$PORT" ] && PORT=8291; \
 	i=0; while [ $$i -lt 300 ] && [ "$$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:$$PORT 2>/dev/null)" = "000" ]; do i=$$((i+1)); sleep 3; done
 	@echo "Installing dependencies..."
 	@$(COMPOSE) exec -T -e COMPOSER_MEMORY_LIMIT=-1 $(SERVICE_PHP) composer install --no-interaction || true
 	@PORT=$$(grep "^PORT=" .env 2>/dev/null | cut -d= -f2 | tr -d '\r'); \
 	[ -z "$$PORT" ] && PORT=$$(grep "^PORT=" .env.example 2>/dev/null | cut -d= -f2 | tr -d '\r'); \
-	[ -z "$$PORT" ] && PORT=8271; \
+	[ -z "$$PORT" ] && PORT=8291; \
 	code=000; \
 	i=0; \
 	while [ $$i -lt 90 ]; do \
@@ -82,7 +82,7 @@ install: ensure-up
 	$(COMPOSE) exec -T -e COMPOSER_MEMORY_LIMIT=-1 $(SERVICE_PHP) composer install --no-interaction
 
 setup: install db-schema
-	@echo "Demo ready. App: http://localhost:$${PORT:-8271}"
+	@echo "Demo ready. App: http://localhost:$${PORT:-8291}"
 
 db-schema: ensure-up
 	$(COMPOSE) exec -T $(SERVICE_PHP) php bin/console doctrine:database:create --if-not-exists --no-interaction || true
@@ -110,7 +110,7 @@ test-coverage: test
 
 # REQ-MAKE-003: final check, HTTP 200 on / of the running demo.
 verify:
-	@PORT=$$(grep "^PORT=" .env 2>/dev/null | cut -d= -f2 | tr -d '\r'); [ -z "$$PORT" ] && PORT=8271; \
+	@PORT=$$(grep "^PORT=" .env 2>/dev/null | cut -d= -f2 | tr -d '\r'); [ -z "$$PORT" ] && PORT=8291; \
 	code=$$(curl -sL -o /dev/null -w "%{http_code}" "http://127.0.0.1:$$PORT/" 2>/dev/null || echo 000); \
 	if [ "$$code" != "200" ]; then echo "verify failed (HTTP $$code)"; exit 1; fi; echo "verify OK (HTTP $$code)"
 
@@ -129,7 +129,7 @@ PLAYWRIGHT_IMAGE ?= mcr.microsoft.com/playwright:v1.64.0-jammy
 test-e2e: verify
 	@$(COMPOSE) exec -T $(SERVICE_PHP) php bin/console app:demo:boards --reset --no-interaction >/dev/null
 	@mkdir -p e2e/node_modules
-	@PORT=$$(grep -E '^PORT=' .env 2>/dev/null | cut -d= -f2 | tr -d '\r'); PORT=$${PORT:-8271}; \
+	@PORT=$$(grep -E '^PORT=' .env 2>/dev/null | cut -d= -f2 | tr -d '\r'); PORT=$${PORT:-8291}; \
 	PASS=$$(grep -E '^DEMO_PASSWORD=' .env 2>/dev/null | cut -d= -f2 | tr -d '\r'); \
 	docker run --rm --network host \
 		-v "$(CURDIR)/e2e:/e2e" -w /e2e \
@@ -142,7 +142,7 @@ test-e2e: verify
 demo-screenshots: verify
 	@$(COMPOSE) exec -T $(SERVICE_PHP) php bin/console app:demo:boards --reset --no-interaction >/dev/null
 	@mkdir -p ../../docs/images/demo e2e/node_modules
-	@PORT=$$(grep -E '^PORT=' .env 2>/dev/null | cut -d= -f2 | tr -d '\r'); PORT=$${PORT:-8271}; \
+	@PORT=$$(grep -E '^PORT=' .env 2>/dev/null | cut -d= -f2 | tr -d '\r'); PORT=$${PORT:-8291}; \
 	PASS=$$(grep -E '^DEMO_PASSWORD=' .env 2>/dev/null | cut -d= -f2 | tr -d '\r'); \
 	docker run --rm --network host \
 		-v "$(CURDIR)/e2e:/e2e" \

@@ -1,9 +1,40 @@
-# Join link kit bundle (JoinLinkKitBundle). Contract v0.1
+# Join link kit bundle (JoinLinkKitBundle). Contract v1.0
 
-Status 2026-12-13: **v0.1, design only, awaiting the owner (Q-JL, `QUESTIONS.md`).** Owner approved creating the
-bundle on 2026-12-13. No repository, no code, no PR, no tag, no Packagist yet. After the answers: repo
-`nowo-tech/JoinLinkKitBundle` (public, MIT), S0 scaffold, the owner registers `nowo-tech/join-link-kit-bundle` on
-Packagist before the first tag. First consumers: Quedamos (plans, Q-03) and open-fairshare (expense groups).
+Status 2026-12-13: **v1.0, answered.** The owner accepted every Q-JL question as recommended ([§23](#23-answers-2026-12-13)).
+Repository `nowo-tech/JoinLinkKitBundle` (public, MIT); the package `nowo-tech/join-link-kit-bundle` is registered on
+Packagist. First consumers: Quedamos (plans, Q-03) and open-fairshare (expense groups). What 0.1.0 implements
+differently from the text below is listed in [§24](#24-010-deviations-from-this-contract); the code and
+[CONFIGURATION.md](CONFIGURATION.md) are the reference for 0.1.0.
+
+## Table of contents
+
+- [Summary (10 lines)](#summary-10-lines)
+- [Sources read for this contract](#sources-read-for-this-contract)
+- [0. Findings that shaped the contract](#0-findings-that-shaped-the-contract)
+- [1. Purpose and non-goals](#1-purpose-and-non-goals)
+- [2. Boundary with AuthKit invitations and coexistence](#2-boundary-with-authkit-invitations-and-coexistence)
+- [3. Package](#3-package)
+- [4. Shape and layout (REQ-ARCH-001 / 002)](#4-shape-and-layout-req-arch-001--002)
+- [5. Domain model (`final readonly`, validated in constructors)](#5-domain-model-final-readonly-validated-in-constructors)
+- [6. Token format and hashing](#6-token-format-and-hashing)
+- [7. Ports (host SPI)](#7-ports-host-spi)
+- [8. Storage (DBAL writes, read-only ORM mapping, `table_prefix`)](#8-storage-dbal-writes-read-only-orm-mapping-table_prefix)
+- [9. Operations (Application, `JoinLinkOperations`; every call re-checks access)](#9-operations-application-joinlinkoperations-every-call-re-checks-access)
+- [10. Accept semantics and concurrency (REQ-RUNTIME-003)](#10-accept-semantics-and-concurrency-req-runtime-003)
+- [11. Web pages and JSON API](#11-web-pages-and-json-api)
+- [12. Events and audit](#12-events-and-audit)
+- [13. Security model](#13-security-model)
+- [14. Privacy (GDPR)](#14-privacy-gdpr)
+- [15. Configuration tree](#15-configuration-tree)
+- [16. Worker mode (REQ-RUNTIME-002)](#16-worker-mode-req-runtime-002)
+- [17. Standard vs DDD host (REQ-ARCH-001)](#17-standard-vs-ddd-host-req-arch-001)
+- [18. Phases](#18-phases)
+- [19. Test strategy (PHPUnit, 100 % PHP coverage, real databases)](#19-test-strategy-phpunit-100--php-coverage-real-databases)
+- [20. Consumer sketches (informative)](#20-consumer-sketches-informative)
+- [21. REQ mapping](#21-req-mapping)
+- [22. Answers](#22-answers)
+- [23. Answers (2026-12-13)](#23-answers-2026-12-13)
+- [24. 0.1.0 deviations from this contract](#24-010-deviations-from-this-contract)
 
 ## Summary (10 lines)
 
@@ -25,7 +56,7 @@ Packagist before the first tag. First consumers: Quedamos (plans, Q-03) and open
    the visitor back to `/j` after sign-in or registration.
 9. Audit events after commit (`issued`, `rotated`, `revoked`, `accepted`, `refused`, `purged`) + AuditKit bridge.
 10. House bars from the first PR: REQ-ARCH-001 / 002, REQ-RUNTIME-002 / 003, REQ-SEC-005 / 006, REQ-UI-002 / 003,
-    FormKit, 7 locales, PHPStan max, 100 % coverage, standard + DDD hosts; **0.1.0 = core + PHP operations + public
+    FormKit, 10 locales, PHPStan max, 100 % coverage, standard + DDD hosts; **0.1.0 = core + PHP operations + public
     join pages**, **0.2.0 = manage UI + JSON API v1** (Q-JL-1), each with an immediate security audit (bearer
     secrets and a grant path).
 
@@ -41,8 +72,8 @@ Packagist before the first tag. First consumers: Quedamos (plans, Q-03) and open
 | QrCodeBundle | local `v1.15.0` README | `QrCodeService` PNG data URI, URL policy / allowlist |
 | AuditKitBundle | local `v2.2.0` | `ActionLogRecorderInterface::record()` / `recordAndFlush()` |
 | LoginThrottleBundle | README | Login throttling only (firewall `login_throttling`), not a generic limiter |
-| House rules | `bundles/BUNDLES_FULL_SPECS_DETAILS.md`, `BUNDLES_FIX_RULES.md`, `.uic-work/AGENT-HOUSE-RULES.md` | REQ-ARCH-001 / 002, REQ-RUNTIME-002 / 003, REQ-SEC-005 / 006, REQ-UI-002 / 003, REQ-I18N-001…003, REQ-TEST-*, REQ-DEMO-014 / 015, public API path rule |
-| Template | `.uic-work/seed-kit/CONTRACT.md`, `QUESTIONS.md` | Section style |
+| House rules | nowo-tech bundle standards (`BUNDLES_FULL_SPECS_DETAILS.md`, `BUNDLES_FIX_RULES.md`) | REQ-ARCH-001 / 002, REQ-RUNTIME-002 / 003, REQ-SEC-005 / 006, REQ-UI-002 / 003, REQ-I18N-001…003, REQ-TEST-*, REQ-DEMO-014 / 015, public API path rule |
+| Template | The SeedKitBundle contract | Section style |
 
 ## 0. Findings that shaped the contract
 
@@ -137,7 +168,7 @@ src/Bridge/{AuditKit,QrCode,AuthKit,Scheduler}/
 src/Testing/           JoinResourceProviderContractTestCase (own Deptrac layer)
 ```
 
-- Deptrac strict (`.uic-work/deptrac-pilot/TEMPLATE.md`), `--fail-on-uncovered`; `tests/Architecture`: no
+- Deptrac strict (house REQ-ARCH-002 template), `--fail-on-uncovered`; `tests/Architecture`: no
   `persist(` / `flush(` / `clear(` in `src/`, no Symfony / Doctrine / HTTP types in Domain (rule 3, no edge exception:
   controllers convert `Request` into `PresentedToken` / `IssueRequest` VOs).
 - Public surface = interfaces + VOs + events + enums; optional `AbstractJoinResourceProvider` for standard hosts.
@@ -533,7 +564,7 @@ custom checker and actor resolver).
 | SEC-006 exact ids | §5.1, §8, §19 |
 | UI-001 / 002 / 003 | §11 (house access keys, UiKit scaffolds, remote dialog, confirm) |
 | DEMO-014 / 015, TWIG-003 / 005 | Demo on UiKit, FormKit forms |
-| I18N-001 … 003 | 7 locales, domain `NowoJoinLinkKitBundle` |
+| I18N-001 … 003 | 10 locales, domain `NowoJoinLinkKitBundle` |
 | ASSETS-001 … 005 | — (no own JS in 0.x) |
 | SF-006, SF-003 / 004 | §15 strict tree; routes / commands by attribute |
 | ORM-001 / 002 | §8 read-only mapping, `table_prefix` |

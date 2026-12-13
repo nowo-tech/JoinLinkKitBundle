@@ -3,7 +3,7 @@ import { readFileSync, existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 /** Resolve demo PORT from sibling .env / .env.example (demo/symfony8). */
-function resolvePort(fallback = 8271): number {
+function resolvePort(fallback = 8291): number {
   for (const file of ['.env', '.env.example']) {
     const path = resolve(__dirname, '..', file);
     if (!existsSync(path)) {

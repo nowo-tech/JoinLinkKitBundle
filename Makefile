@@ -9,7 +9,7 @@ COMPOSE_BIN := $(shell $(DOCKER_BIN) compose version >/dev/null 2>&1 && echo "$(
 COMPOSE     := $(COMPOSE_BIN) -f $(COMPOSE_FILE)
 SERVICE_PHP := php
 
-.PHONY: deptrac help up down down-dev build shell install ensure-up test-e2e demo-screenshots test test-coverage test-coverage-100 coverage-check validate-phpdoc coverage-php-percent cs-check cs-fix qa clean release-check release-check-demos demo-smoke composer-sync rector rector-dry phpstan igor update validate assets setup-hooks check-no-cursor-coauthor check-open-prs check-no-raw-html-form validate-translations db-up test-with-db test-coverage-with-db update-deps strip-cursor-coauthor-from-history
+.PHONY: deptrac help up down down-dev build shell install ensure-up test-e2e demo-screenshots test test-coverage test-coverage-100 coverage-check validate-phpdoc coverage-php-percent cs-check cs-fix qa clean release-check release-check-demos demo-smoke composer-sync rector rector-dry phpstan igor update validate assets setup-hooks check-no-cursor-coauthor check-open-prs check-no-raw-html-form check-twig-extra validate-translations db-up test-with-db test-coverage-with-db update-deps strip-cursor-coauthor-from-history
 
 help:
 	@echo "Join Link Kit Bundle - Development Commands"
@@ -56,6 +56,7 @@ help:
 	@echo "  validate-phpdoc        Fail when a class or public method in src/ has no PHPDoc (REQ-CS-001)"
 	@echo "  validate-translations  YAML syntax + key parity of the 10 locales (REQ-MAKE-004 / REQ-I18N-002)"
 	@echo "  check-no-raw-html-form No raw form tags in bundle or demo Twig (REQ-TWIG-005)"
+	@echo "  check-twig-extra       twig/extra-bundle in the package and every Twig demo (REQ-TWIG-004)"
 	@echo "        twig/extra-bundle in the package and every Twig demo (REQ-TWIG-004)"
 	@echo "  check-open-prs         Fail if unresolved open GitHub PRs remain (REQ-REL-003)"
 	@echo "  setup-hooks            Install git hooks (REQ-GIT-001)"
@@ -153,6 +154,7 @@ release-check:
 	@$(MAKE) ensure-up
 	@$(MAKE) check-no-cursor-coauthor
 	@$(MAKE) check-open-prs
+	@$(MAKE) check-twig-extra
 	@$(MAKE) check-no-raw-html-form
 	@$(MAKE) composer-sync
 	@$(MAKE) cs-fix
@@ -197,6 +199,11 @@ test-with-db: db-up
 
 test-coverage-with-db: db-up
 	$(COMPOSE) exec -T -e NOWO_TEST_DATABASE_URL='$(TEST_DB_URL)' $(SERVICE_PHP) vendor/bin/phpunit --testsuite Database --coverage-text
+
+# REQ-TWIG-004: Twig Extra in the package and every Twig demo.
+check-twig-extra:
+	@chmod +x .scripts/check-twig-extra.sh
+	@./.scripts/check-twig-extra.sh
 
 # REQ-TWIG-005: no raw <form>/<input>/<textarea>/<select> in bundle or demo Twig templates.
 check-no-raw-html-form:

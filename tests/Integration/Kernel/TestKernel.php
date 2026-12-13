@@ -28,6 +28,7 @@ use Symfony\Component\DependencyInjection\Reference;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Kernel;
 use Symfony\Component\Routing\Loader\Configurator\RoutingConfigurator;
+use Twig\Extra\TwigExtraBundle\TwigExtraBundle;
 
 use function array_replace_recursive;
 use function dirname;
@@ -73,6 +74,7 @@ final class TestKernel extends Kernel
         }
         if ($this->feature('web')) {
             yield new TwigBundle();
+            yield new TwigExtraBundle();
             yield new NowoUiKitBundle();
             yield new NowoFormKitBundle();
         }

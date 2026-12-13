@@ -148,7 +148,7 @@ and the contract test kit: [docs/USAGE.md](docs/USAGE.md).
 
 ## Demo
 
-`demo/symfony8` (Symfony 8.1, PHP 8.5, FrankenPHP worker mode, MySQL 8.4, UiKit + FormKit, http://localhost:8271): a
+`demo/symfony8` (Symfony 8.1, PHP 8.5, FrankenPHP worker mode, MySQL 8.4, UiKit + FormKit, http://localhost:8291): a
 home page that lists two boards, a board page where the owner creates, rotates and revokes links, and the join page the
 link opens (`/j`). Users `alice` (owns Saturday ride), `bob` (owns Sunday ride) and `carol`; the password is generated
 per checkout and printed by `make -C demo/symfony8 users`. Run it with `make -C demo up-symfony8`, then

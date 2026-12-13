@@ -38,9 +38,9 @@
         }
     ],
     "require": {
+        "php": ">=8.2 <8.7",
         "ext-json": "*",
         "ext-mbstring": "*",
-        "php": ">=8.2 <8.7",
         "doctrine/dbal": "^3.8.2 || ^4.0",
         "doctrine/doctrine-bundle": "^2.8 || ^3.0",
         "doctrine/orm": "^3.7",
@@ -55,13 +55,17 @@
         "symfony/console": "^7.4 || ^8.0",
         "symfony/dependency-injection": "^7.4 || ^8.0",
         "symfony/event-dispatcher": "^7.4 || ^8.0",
+        "symfony/form": "^7.4 || ^8.0",
         "symfony/framework-bundle": "^7.4 || ^8.0",
         "symfony/http-foundation": "^7.4 || ^8.0",
         "symfony/http-kernel": "^7.4 || ^8.0",
         "symfony/rate-limiter": "^7.4 || ^8.0",
         "symfony/routing": "^7.4 || ^8.0",
         "symfony/translation-contracts": "^2.5 || ^3.0",
-        "symfony/uid": "^7.4 || ^8.0"
+        "symfony/twig-bundle": "^7.4 || ^8.0",
+        "symfony/uid": "^7.4 || ^8.0",
+        "twig/extra-bundle": "^3.12",
+        "twig/string-extra": "^3.12"
     },
     "require-dev": {
         "deptrac/deptrac": "^4.7.2",
@@ -80,14 +84,12 @@
         "symfony/browser-kit": "^7.4 || ^8.0",
         "symfony/css-selector": "^7.4 || ^8.0",
         "symfony/dom-crawler": "^7.4 || ^8.0",
-        "symfony/form": "^7.4 || ^8.0",
         "symfony/messenger": "^7.4 || ^8.0",
         "symfony/phpunit-bridge": "^7.4 || ^8.0",
         "symfony/scheduler": "^7.4 || ^8.0",
         "symfony/security-bundle": "^7.4 || ^8.0",
         "symfony/security-csrf": "^7.4 || ^8.0",
         "symfony/translation": "^7.4 || ^8.0",
-        "symfony/twig-bundle": "^7.4 || ^8.0",
         "symfony/validator": "^7.4 || ^8.0",
         "symfony/yaml": "^7.4 || ^8.0",
         "twbs/bootstrap-icons": "^1.13.2"
@@ -97,7 +99,6 @@
         "symfony/security-csrf": "Required by the public join pages (web.enabled): CSRF on the Join form",
         "nowo-tech/ui-kit-bundle": "Required by the public join pages (web.enabled): page scaffold and theme (^2.74.1)",
         "nowo-tech/form-kit-bundle": "Required by the public join pages (web.enabled): the Join form (^2.25.1)",
-        "symfony/form": "Required by the public join pages (web.enabled), with symfony/twig-bundle",
         "symfony/translation": "Translated pages and messages (domain NowoJoinLinkKitBundle, 10 locales)",
         "nowo-tech/audit-kit-bundle": "Audit sink bridge (audit.auditkit): issue, rotate, revoke, accept and purge in the action log",
         "nowo-tech/auth-kit-bundle": "Sign in / Create account buttons of the join page and the invite_only registration rule",

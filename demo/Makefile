@@ -6,7 +6,7 @@ DEMOS := symfony8
 help:
 	@echo "Join Link Kit Bundle - Demos"
 	@echo ""
-	@echo "  make up-symfony8 / down-symfony8   Symfony 8.1 demo (http://localhost:8271)"
+	@echo "  make up-symfony8 / down-symfony8   Symfony 8.1 demo (http://localhost:8291)"
 	@echo "  make up / down                     Symfony 8.1 demo (primary)"
 	@echo "  make build-<demo>                  Rebuild a demo image"
 	@echo "  make install-<demo>                Install deps"

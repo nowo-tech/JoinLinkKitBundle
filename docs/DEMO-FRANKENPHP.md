@@ -18,7 +18,7 @@
 
 ```bash
 cd demo/symfony8
-make up       # http://localhost:8271 (bound to 127.0.0.1); last line: "Demo started at: http://localhost:8271"
+make up       # http://localhost:8291 (bound to 127.0.0.1); last line: "Demo started at: http://localhost:8291"
 make users    # prints the demo users (alice, bob, carol) and the password generated for this checkout
 make verify   # HTTP 200 on /
 make down

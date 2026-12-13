@@ -94,6 +94,7 @@ final readonly class JoinLinkOperations
         private ClockInterface $clock,
         private ?EventDispatcherInterface $events = null,
         private LoggerInterface $logger = new NullLogger(),
+        private ?JoinLinkKitSettingsProviderInterface $settingsProvider = null,
     ) {
     }
 
@@ -114,7 +115,7 @@ final readonly class JoinLinkOperations
         if (!$provider->preview($resource) instanceof JoinPreview) {
             throw new JoinLinkNotFoundException();
         }
-        $type = $this->settings->type($resource->type);
+        $type = $this->settings()->type($resource->type);
         $role = $request->role ?? $type->defaultRole;
         $provider->validateGrant($resource, $issuer, $role);
         $lifetime = $request->expiresIn instanceof DateInterval ? $this->lifetime($request->expiresIn) : $type->defaultExpiresIn;
@@ -131,7 +132,7 @@ final readonly class JoinLinkOperations
         $link = $this->writer->write(function () use ($resource, $role, $request, $token, $issuer, $lifetime): JoinLinkSnapshot {
             $now = $this->now();
             $this->store->lockResource($resource);
-            if ($this->store->countOpen($resource, $now) >= $this->settings->maxActivePerResource) {
+            if ($this->store->countOpen($resource, $now) >= $this->settings()->maxActivePerResource) {
                 throw new TooManyOpenLinksException();
             }
             // @igor-ignore - DateTimeImmutable returns a new object; nothing shared is changed.
@@ -167,7 +168,7 @@ final readonly class JoinLinkOperations
             throw new JoinLinkNotFoundException();
         }
         $provider->validateGrant($old->resource, $issuer, $old->role);
-        $type = $this->settings->type($old->resource->type);
+        $type = $this->settings()->type($old->resource->type);
         if ($expiresIn instanceof DateInterval) {
             $lifetime = $this->lifetime($expiresIn);
             if ($lifetime < $type->minExpiresIn || $lifetime > $type->maxExpiresIn) {
@@ -188,7 +189,7 @@ final readonly class JoinLinkOperations
                 throw new JoinLinkRevokedException();
             }
             $wasOpen = $locked->link->expiresAt > $now ? 1 : 0;
-            if ($this->store->countOpen($old->resource, $now) - $wasOpen >= $this->settings->maxActivePerResource) {
+            if ($this->store->countOpen($old->resource, $now) - $wasOpen >= $this->settings()->maxActivePerResource) {
                 throw new TooManyOpenLinksException();
             }
             $this->store->revoke($old->id, $issuer, RevokeReason::Rotated, $now);
@@ -234,7 +235,7 @@ final readonly class JoinLinkOperations
     {
         $this->manager($user, $resource);
 
-        return $this->store->page($resource, $status, $after, $this->settings->listPageSize, $this->now());
+        return $this->store->page($resource, $status, $after, $this->settings()->listPageSize, $this->now());
     }
 
     /**
@@ -243,7 +244,7 @@ final readonly class JoinLinkOperations
      */
     public function browse(ResourceRef $resource, ?JoinLinkStatus $status = null, ?JoinLinkId $after = null): LinkPage
     {
-        return $this->store->page($resource, $status, $after, $this->settings->listPageSize, $this->now());
+        return $this->store->page($resource, $status, $after, $this->settings()->listPageSize, $this->now());
     }
 
     /**
@@ -372,7 +373,7 @@ final readonly class JoinLinkOperations
      */
     public function purgeClosed(?int $maxBatches = null): int
     {
-        $before  = $this->now()->modify('-' . $this->settings->closedDays . ' days');
+        $before  = $this->now()->modify('-' . $this->settings()->closedDays . ' days');
         $total   = 0;
         $batches = 0;
         do {
@@ -665,5 +666,13 @@ final readonly class JoinLinkOperations
             'max_uses'   => $link->maxUses,
             'label'      => $link->label?->value,
         ];
+    }
+
+    /**
+     * The settings of this call: the provider's runtime settings (asked on every call, clamped), else the configuration.
+     */
+    private function settings(): JoinLinkSettings
+    {
+        return $this->settingsProvider instanceof JoinLinkKitSettingsProviderInterface ? $this->settings->withRuntime($this->settingsProvider->settings()) : $this->settings;
     }
 }

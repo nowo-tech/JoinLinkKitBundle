@@ -6,6 +6,8 @@ namespace Nowo\JoinLinkKitBundle\Infrastructure\Symfony\DependencyInjection;
 
 use Nowo\AuditKitBundle\ActionLog\ActionLogRecorderInterface;
 use Nowo\FormKitBundle\Attribute\FormKitConfig;
+use Nowo\JoinLinkKitBundle\Application\ConfiguredJoinLinkSettingsProvider;
+use Nowo\JoinLinkKitBundle\Application\JoinLinkKitSettingsProviderInterface;
 use Nowo\JoinLinkKitBundle\Application\JoinLinkOperations;
 use Nowo\JoinLinkKitBundle\Application\JoinLinkSettings;
 use Nowo\JoinLinkKitBundle\Application\ProviderRegistry;
@@ -124,6 +126,9 @@ final class ServiceDefinitions
             $config['security']['recheck_issuer'],
             GrantMode::from($config['transaction']['grant_mode']),
         ]));
+        // REQ-RUNTIME-004: a host serves the runtime settings from .env or a database by aliasing the interface.
+        $container->setDefinition(ConfiguredJoinLinkSettingsProvider::class, new Definition(ConfiguredJoinLinkSettingsProvider::class, [new Reference(JoinLinkSettings::class)]));
+        $container->setAlias(JoinLinkKitSettingsProviderInterface::class, ConfiguredJoinLinkSettingsProvider::class);
 
         $container->registerAttributeForAutoconfiguration(AsJoinResourceProvider::class, static function (ChildDefinition $definition, AsJoinResourceProvider $attribute): void {
             $definition->addTag(ResourceProviderPass::TAG, ['type' => $attribute->type]);
@@ -148,6 +153,7 @@ final class ServiceDefinitions
             $clock,
             $events,
             $logger,
+            new Reference(JoinLinkKitSettingsProviderInterface::class),
         ]))->setPublic(true)->addTag('monolog.logger', ['channel' => 'join_link_kit']));
 
         self::web($container, $config, $clock);

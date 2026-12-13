@@ -16,11 +16,13 @@
 - [Timeouts](#timeouts)
 - [Rules checked at build time](#rules-checked-at-build-time)
 - [Translations](#translations)
+- [Runtime settings (.env or database)](#runtime-settings-env-or-database)
 - [Not configurable](#not-configurable)
 
 The tree is strict (REQ-SF-006): an unknown key, a value out of range or an invalid combination fails the container
-build with a message naming the path. Every key below is optional. None of them is an `.env` setting or a secret
-(`rate_limit.ip_salt` defaults to `%kernel.secret%`). The keys `ui`, `api` and `qr` of the contract arrive with 0.2.0.
+build with a message naming the path. Every key below is optional. The runtime settings a host may serve from `.env` or a
+database are listed in [Runtime settings](#runtime-settings-env-or-database); `rate_limit.ip_salt` (default
+`%kernel.secret%`) is the only secret. The keys `ui`, `api` and `qr` of the contract arrive with 0.2.0.
 
 ## Full reference
 
@@ -173,6 +175,12 @@ PSR-3 sink writes to the `join_link_kit` channel at `audit.log_level` (`notice`)
 `RecurringMessage::every()` frequency such as `PT6H`). Consume it with
 `bin/console messenger:consume scheduler_nowo_join_link_kit`. Without Scheduler, run the console command from cron.
 
+Messenger (REQ-MSG-001): the handler `PurgeJoinLinksHandler` is registered by the bundle (tag
+`messenger.message_handler`) only when the schedule is on; the message `PurgeJoinLinks` carries no data. The purge is
+idempotent and runs in bounded batches, so a failed run is not retried in place and needs no failure transport: the
+exception is rethrown (logged by the worker) and the next tick purges what is left. A lock conflict is replayed inside
+the write unit first (`transaction.max_replays`).
+
 ## Security
 
 Deny by default (REQ-UI-002). `security.manage_roles` (nobody) and `resource_types.<type>.manage_roles` only say who may
@@ -224,7 +232,43 @@ join_link_kit:
 
 Install `symfony/translation` for translated pages.
 
+## Runtime settings (.env or database)
+
+REQ-RUNTIME-004: the operations ask the port `Nowo\JoinLinkKitBundle\Application\JoinLinkKitSettingsProviderInterface`
+(`settings(): JoinLinkSettings`) on every call. The default, `ConfiguredJoinLinkSettingsProvider`, answers this
+configuration, so nothing changes for a host that does not opt in. A host that keeps these values in `.env` or in a
+database (for example InstanceSettings) aliases the interface to its own service:
+
+```yaml
+services:
+    Nowo\JoinLinkKitBundle\Application\JoinLinkKitSettingsProviderInterface: '@App\Join\DatabaseJoinLinkSettings'
+```
+
+The bundle clamps every value to the bounds of the configuration tree, keeps a resource type's configured lifetimes
+when the provider's are not ordered (min <= default <= max), and ignores the env-only settings in the provider's
+answer. The same list is in code: `JoinLinkSettings::SETTINGS`.
+
+| Key | Type | Default | Secret | Env-only |
+| --- | --- | --- | --- | --- |
+| `resource_types.<type>.default_expires_in` | ISO 8601 duration | `P7D` | no | no |
+| `resource_types.<type>.min_expires_in` | ISO 8601 duration | `PT5M` | no | no |
+| `resource_types.<type>.max_expires_in` | ISO 8601 duration | `P90D` | no | no |
+| `resource_types.<type>.max_uses_limit` | int | `10000` | no | no |
+| `resource_types.<type>.default_role` | string | `participant` | no | no |
+| `limits.max_active_per_resource` | int (1..1000) | `20` | no | no |
+| `limits.list_page_size` | int (1..200) | `50` | no | no |
+| `retention.closed_days` | int (0..3650) | `30` | no | no |
+| `security.recheck_issuer` | bool | `true` | no | yes (security control) |
+| `transaction.grant_mode` | `in_transaction` / `after_commit` | `in_transaction` | no | yes (depends on the host's connections) |
+| `transaction.max_replays`, `transaction.conflict_status` | int | `3`, `409` | no | yes (bootstrap) |
+| `rate_limit.<limiter>.*` | limiter | see [Rate limits](#rate-limits) | no | yes (security control, compiled limiters) |
+| `rate_limit.ip_salt` | string | `%kernel.secret%` | yes | yes (system key) |
+| `scheduler.enabled`, `scheduler.frequency` | bool, string | `false`, `1 day` | no | yes (bootstrap) |
+| `web.enabled` and the other `web.*` keys | bool, strings | see [Web pages](#web-pages) | no | yes (routes and services) |
+
+The bundle makes no outbound call, so no setting is an outbound endpoint (rule 8).
+
 ## Not configurable
 
-No `.env` setting or secret. The deviations from the contract are listed in
+The deviations from the contract are listed in
 [CONTRACT.md](CONTRACT.md#24-010-deviations-from-this-contract).

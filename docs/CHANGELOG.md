@@ -56,6 +56,11 @@ planned for 0.2.0 ([ROADMAP.md](ROADMAP.md)). Design and owner answers: [CONTRAC
   configurable), mapped read-only (XML or attributes) and written through DBAL; binary NO PAD collations on MySQL /
   MariaDB; UTC timestamps with second precision. SQLite, MySQL 8.4 and 9.7, MariaDB 11.4 and PostgreSQL 17 in CI.
 - **Contract test kit**: `Nowo\JoinLinkKitBundle\Testing\JoinResourceProviderContractTestCase`.
+- **Runtime settings** (REQ-RUNTIME-004): `JoinLinkKitSettingsProviderInterface` serves link lifetimes, use limits, the
+  open-link cap, the list page size and the retention from `.env` or a database (default: the configuration); values
+  are clamped and env-only settings are never taken from the provider. Declared in `JoinLinkSettings::SETTINGS`.
+- **Twig Extra** (REQ-TWIG-004): `twig/extra-bundle` and `twig/string-extra` are required; `make check-twig-extra`
+  runs in `release-check`.
 - **Strict configuration tree** (`nowo_join_link_kit`), Flex recipe, 10 locales (en, es, it, fr, pt, de, nl, ca, eu, gl,
   domain `NowoJoinLinkKitBundle`), FrankenPHP worker mode without kernel reset (worker test: 300 mixed requests, two
   clients, memory bound 2 MiB), Deptrac layers, PHPStan level max, Igor, 100 % coverage.

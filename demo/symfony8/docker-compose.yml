@@ -9,7 +9,7 @@ services:
     restart: unless-stopped
     ports:
       # Loopback only (REQ-DEMO-005).
-      - "127.0.0.1:${PORT:-8271}:80"
+      - "127.0.0.1:${PORT:-8291}:80"
     volumes:
       - .:/app
       - ../..:/var/join-link-kit-bundle

@@ -7,7 +7,6 @@
 
 {% block nowo_ui_auth_body %}
     {% if view %}
-        {% set _b = page.bundle %}
         {% set _p = view.preview %}
         {% if _p.imagePath %}<img class="nowo-ui-media" src="{{ _p.imagePath }}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" data-testid="join-link-kit-image">{% endif %}
         <dl class="nowo-ui-detail-list" data-testid="join-link-kit-details">
