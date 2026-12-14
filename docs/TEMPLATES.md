@@ -44,8 +44,9 @@ Namespace `@NowoJoinLinkKitBundle` (REQ-TWIG-002), file in `src/Resources/views/
 `startsAtDateOnly`; `view.expiresAt` is the link's expiry. Dates go through the filter
 `|nowo_join_link_date(timezone, date_only = false)`: in the preview's `timezone` (else the date's own zone), localized in
 the request locale with ext-intl (`IntlDateFormatter` medium date, plus the short time unless `date_only`), `Y-m-d` /
-`Y-m-d H:i` without ext-intl. A date-only start (`startsAtDateOnly`) shows the day alone, with no time and no zone, and
-its `<time datetime>` is `Y-m-d`; a dated start keeps the zone in brackets. Every field is rendered escaped; extra keys go through `|trans` in the default
+`Y-m-d H:i` without ext-intl or for a locale ICU refuses. A date-only start (`startsAtDateOnly`) is a calendar day: its
+`Y-m-d` as given, never converted into `timezone`, shown without time or zone, `<time datetime="Y-m-d">`; a dated start
+keeps the zone in brackets. Every field is rendered escaped; extra keys go through `|trans` in the default
 translation domain (the host's `messages` catalogue holds them). The template emits no OpenGraph tags and no inline
 script or style; markup uses UiKit theme classes and `data-testid` hooks.
 

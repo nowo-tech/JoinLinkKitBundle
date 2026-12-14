@@ -325,7 +325,8 @@ final class ServiceDefinitions
             new Reference(WebOptions::class),
             new Reference('security.token_storage', ContainerInterface::NULL_ON_INVALID_REFERENCE),
             new Reference('translator', ContainerInterface::NULL_ON_INVALID_REFERENCE),
-        ]))->setPublic(true)->setAutoconfigured(false)->addTag('controller.service_arguments'));
+            new Reference('logger', ContainerInterface::NULL_ON_INVALID_REFERENCE),
+        ]))->setPublic(true)->setAutoconfigured(false)->addTag('controller.service_arguments')->addTag('monolog.logger', ['channel' => 'join_link_kit']));
         $container->setDefinition(JoinAcceptType::class, (new Definition(JoinAcceptType::class))->addTag('form.type'));
         $container->setDefinition(JoinLinkTwigExtension::class, (new Definition(JoinLinkTwigExtension::class, [new Reference('request_stack'), new Reference(PendingJoinStore::class), new Reference('router')]))->addTag('twig.extension'));
     }

@@ -8,6 +8,7 @@ use DateTimeImmutable;
 use DateTimeInterface;
 use DateTimeZone;
 use IntlDateFormatter;
+use IntlException;
 use Nowo\JoinLinkKitBundle\Infrastructure\Symfony\Routing\JoinLinkRouteLoader;
 use Nowo\JoinLinkKitBundle\Infrastructure\Symfony\Web\PendingJoin;
 use Nowo\JoinLinkKitBundle\Infrastructure\Symfony\Web\PendingJoinStore;
@@ -17,6 +18,7 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Twig\Extension\AbstractExtension;
 use Twig\TwigFilter;
 use Twig\TwigFunction;
+use ValueError;
 
 use function extension_loaded;
 use function is_string;
@@ -25,7 +27,8 @@ use function is_string;
  * `nowo_join_link_pending_path()`: the path of the join page while the session holds a join in progress, else null.
  * A host shows a "continue joining" banner on its landing page with it (sign-ins that ignore the saved target, contract
  * section 2). `|nowo_join_link_date(timezone, date_only)`: a date of the join page in the request locale (ext-intl's
- * medium date, plus the short time unless `date_only`), `Y-m-d` / `Y-m-d H:i` without ext-intl. Reads the current
+ * medium date, plus the short time unless `date_only`), `Y-m-d` / `Y-m-d H:i` without ext-intl or for a locale ICU
+ * refuses. A date-only value is a calendar day: printed as given, never moved into another zone. Reads the current
  * request on every call.
  */
 final class JoinLinkTwigExtension extends AbstractExtension
@@ -80,20 +83,26 @@ final class JoinLinkTwigExtension extends AbstractExtension
     }
 
     /**
-     * The date in `$timezone` (else its own zone), localized for the request: medium date and short time, or the date
-     * alone when `$dateOnly`.
+     * The date localized for the request: medium date and short time in `$timezone` (else its own zone), or, when
+     * `$dateOnly`, the calendar day of `$at` as given (its own zone, `$timezone` ignored: a day does not move).
      *
      * @param string|null $timezone IANA zone (a `JoinPreview` validated it)
      */
     public function formatDate(DateTimeInterface $at, ?string $timezone = null, bool $dateOnly = false): string
     {
-        $zone  = $timezone !== null ? new DateTimeZone($timezone) : $at->getTimezone();
+        $zone  = $timezone !== null && !$dateOnly ? new DateTimeZone($timezone) : $at->getTimezone();
         $local = DateTimeImmutable::createFromInterface($at)->setTimezone($zone);
         $plain = $local->format($dateOnly ? 'Y-m-d' : 'Y-m-d H:i');
         if (!$this->intl) {
             return $plain;
         }
-        $text = (new IntlDateFormatter($this->locale(), IntlDateFormatter::MEDIUM, $dateOnly ? IntlDateFormatter::NONE : IntlDateFormatter::SHORT, $zone))->format($local);
+
+        try {
+            $formatter = new IntlDateFormatter($this->locale(), IntlDateFormatter::MEDIUM, $dateOnly ? IntlDateFormatter::NONE : IntlDateFormatter::SHORT, $zone);
+        } catch (IntlException|ValueError) {
+            return $plain;
+        }
+        $text = $formatter->format($local);
 
         return is_string($text) ? $text : $plain;
     }

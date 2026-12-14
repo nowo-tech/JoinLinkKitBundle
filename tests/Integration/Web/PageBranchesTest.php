@@ -8,6 +8,7 @@ use Nowo\JoinLinkKitBundle\Domain\Model\ResourceRef;
 use Nowo\JoinLinkKitBundle\Infrastructure\Symfony\Twig\JoinLinkTwigExtension;
 use Nowo\JoinLinkKitBundle\Infrastructure\Symfony\Web\PendingJoinStore;
 use Nowo\JoinLinkKitBundle\Infrastructure\Symfony\Web\WebOptions;
+use Nowo\JoinLinkKitBundle\Tests\Fixtures\Application\RecordingLogger;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use Symfony\Component\Filesystem\Filesystem;
@@ -16,6 +17,7 @@ use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\HttpFoundation\Session\Session;
 use Symfony\Component\HttpFoundation\Session\Storage\MockArraySessionStorage;
 
+use function array_filter;
 use function str_contains;
 use function sys_get_temp_dir;
 
@@ -70,6 +72,28 @@ final class PageBranchesTest extends WebTestCase
         self::assertSame('/auth/login?_target_path=/j', $crawler->filter('[data-testid="join-link-kit-sign-in"]')->attr('href'));
         self::assertSame('/auth/sign-up?_target_path=/j', $crawler->filter('[data-testid="join-link-kit-register"]')->attr('href'));
         self::assertFalse(str_contains($this->body(), 'Sign in to join.'));
+    }
+
+    #[Test]
+    public function authKitWithoutItsRoutesHidesTheButtonsInsteadOfFailing(): void
+    {
+        $this->web(['web' => ['login_route' => null, 'register_route' => null], '_authkit_mode' => 'always'], ['authkit' => true]);
+        $link = $this->issue();
+        $this->browser->request('GET', '/j/' . $link->token->reveal());
+        $this->login('carol');
+        $form    = $this->browser->request('GET', '/j')->filter('[data-testid="join-link-kit-accept-form"]')->form();
+        $session = $this->browser->getRequest()->getSession();
+        $session->remove('_security_main');
+        $session->save();
+        $this->browser->request('GET', '/j');
+        self::assertSame(200, $this->code());
+        self::assertFalse(str_contains($this->body(), 'join-link-kit-sign-in'));
+        self::assertFalse(str_contains($this->body(), 'join-link-kit-register'));
+        self::assertStringContainsString('Sign in to join.', $this->body());
+        $this->browser->submit($form);
+        self::assertSame(401, $this->code());
+        $warnings = array_filter($this->service('logger', RecordingLogger::class)->records, static fn (array $r): bool => $r[0] === 'warning' && ($r[2]['route'] ?? null) === 'nowo_auth_kit_login');
+        self::assertNotSame([], $warnings);
     }
 
     #[Test]

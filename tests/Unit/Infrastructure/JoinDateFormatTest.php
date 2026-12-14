@@ -17,9 +17,12 @@ use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Component\Routing\RequestContext;
 
+use function str_repeat;
+
 /**
  * `|nowo_join_link_date`: localized with ext-intl in the request locale, `Y-m-d` / `Y-m-d H:i` without it; date-only
- * starts never show a time; the zone of the preview (else the date's own) decides the day.
+ * starts never show a time and keep their calendar day (no zone shift); a locale ICU refuses falls back to the plain
+ * format.
  */
 final class JoinDateFormatTest extends TestCase
 {
@@ -32,6 +35,7 @@ final class JoinDateFormatTest extends TestCase
         self::assertSame('2026-12-20 08:30', $extension->formatDate($start));
         self::assertSame('2026-12-20', $extension->formatDate(new DateTimeImmutable('2026-12-20 00:00', new DateTimeZone('Europe/Madrid')), null, true), 'a date-only start keeps its day, no 00:00');
         self::assertSame('2026-12-20', $extension->formatDate(new DateTimeImmutable('2026-12-20 00:00', new DateTimeZone('Europe/Madrid')), 'Europe/Madrid', true));
+        self::assertSame('2026-12-20', $extension->formatDate(new DateTimeImmutable('2026-12-20 00:00', new DateTimeZone('UTC')), 'America/New_York', true), 'a day is never shifted into the preview zone');
         self::assertSame('nowo_join_link_date', $extension->getFilters()[0]->getName());
     }
 
@@ -56,6 +60,15 @@ final class JoinDateFormatTest extends TestCase
         self::assertStringContainsString('20', $day);
         self::assertStringContainsString('dic', $day);
         self::assertStringNotContainsString(':', $day, 'a date-only start has no time');
+        $utcDay = $extension->formatDate(new DateTimeImmutable('2026-12-20 00:00', new DateTimeZone('UTC')), 'America/New_York', true);
+        self::assertStringContainsString('20', $utcDay, 'not shifted to the 19th');
+        self::assertStringNotContainsString('19', $utcDay);
+        $requests->pop();
+
+        $broken = Request::create('/j');
+        $broken->setLocale(str_repeat('a', 200));
+        $requests->push($broken);
+        self::assertSame('2026-12-20 09:30', $extension->formatDate($start, 'Europe/Madrid'), 'a locale ICU refuses: the plain format');
         $requests->pop();
     }
 

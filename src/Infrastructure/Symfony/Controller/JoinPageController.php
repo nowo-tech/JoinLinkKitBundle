@@ -28,12 +28,14 @@ use Nowo\TransactionContract\ConflictCode;
 use Nowo\UiKitBundle\View\AuthPage;
 use Nowo\UiKitBundle\View\Label;
 use Nowo\UiKitBundle\View\Link;
+use Psr\Log\LoggerInterface;
 use SensitiveParameter;
 use Symfony\Component\Form\FormFactoryInterface;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\Session\FlashBagAwareSessionInterface;
+use Symfony\Component\Routing\Exception\RouteNotFoundException;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -73,6 +75,7 @@ final readonly class JoinPageController
         private WebOptions $options,
         private ?TokenStorageInterface $tokens = null,
         private ?TranslatorInterface $translator = null,
+        private ?LoggerInterface $logger = null,
     ) {
     }
 
@@ -231,13 +234,14 @@ final readonly class JoinPageController
      */
     private function visitorLinks(): array
     {
-        $target = $this->router->generate(JoinLinkRouteLoader::SHOW);
         $links  = [];
-        if ($this->options->loginRoute !== null) {
-            $links[] = new Link($this->label('page.sign_in'), $this->router->generate($this->options->loginRoute, ['_target_path' => $target]), ['data-testid' => 'join-link-kit-sign-in']);
+        $login  = $this->signInPath($this->options->loginRoute);
+        $signUp = $this->registration->canSelfRegister() ? $this->signInPath($this->options->registerRoute) : null;
+        if ($login !== null) {
+            $links[] = new Link($this->label('page.sign_in'), $login, ['data-testid' => 'join-link-kit-sign-in']);
         }
-        if ($this->options->registerRoute !== null && $this->registration->canSelfRegister()) {
-            $links[] = new Link($this->label('page.create_account'), $this->router->generate($this->options->registerRoute, ['_target_path' => $target]), ['data-testid' => 'join-link-kit-register']);
+        if ($signUp !== null) {
+            $links[] = new Link($this->label('page.create_account'), $signUp, ['data-testid' => 'join-link-kit-register']);
         }
 
         return $links;
@@ -248,11 +252,31 @@ final readonly class JoinPageController
      */
     private function toLogin(): Response
     {
-        if ($this->options->loginRoute === null) {
+        $login = $this->signInPath($this->options->loginRoute);
+        if ($login === null) {
             return $this->message('login', Response::HTTP_UNAUTHORIZED);
         }
 
-        return SecurityHeaders::apply(new RedirectResponse($this->router->generate($this->options->loginRoute, ['_target_path' => $this->router->generate(JoinLinkRouteLoader::SHOW)])));
+        return SecurityHeaders::apply(new RedirectResponse($login));
+    }
+
+    /**
+     * The path of a sign-in / sign-up route back to `/j`; null without a route or when the route does not exist (AuthKit
+     * detected but its routes not imported): the button is hidden and a warning logged instead of a 500.
+     */
+    private function signInPath(?string $route): ?string
+    {
+        if ($route === null) {
+            return null;
+        }
+
+        try {
+            return $this->router->generate($route, ['_target_path' => $this->router->generate(JoinLinkRouteLoader::SHOW)]);
+        } catch (RouteNotFoundException) {
+            $this->logger?->warning('Join page: the sign-in / sign-up route "{route}" does not exist; set nowo_join_link_kit.web.login_route / register_route or import the routes.', ['route' => $route]);
+
+            return null;
+        }
     }
 
     /**

@@ -26,8 +26,8 @@ final readonly class JoinPreview
      * @param string|null $subtitle up to 160 characters
      * @param string|null $imagePath same-origin absolute path (`/…`, no `//`, no backslash)
      * @param array<string, scalar> $extra up to 8 entries, keys `[a-z][a-z0-9_]{0,31}`, values up to 160 characters
-     * @param bool $startsAtDateOnly `$startsAt` is a calendar date (an all-day resource): shown without the time and the
-     *                               zone, read in `$timezone` when set, else in the zone of `$startsAt` itself
+     * @param bool $startsAtDateOnly `$startsAt` is a calendar date (an all-day resource): its `Y-m-d` as given, shown
+     *                               without the time and never converted into `$timezone`
      *
      * @throws InvalidValueException
      */

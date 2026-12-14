@@ -23,7 +23,9 @@ interface JoinClientKeyFactoryInterface
     public function fromRequest(Request $request): ClientKey;
 
     /**
-     * The key of a client IP (null or not an IP: the shared `unknown` bucket).
+     * The key of a client IP (null or not an IP: the shared `unknown` bucket). Pass only an address resolved like
+     * `Request::getClientIp()` (the host's trusted proxies applied), never a raw `X-Forwarded-For` header: a client
+     * sets that header itself and would pick its own bucket.
      */
     public function fromIp(?string $ip): ClientKey;
 }
