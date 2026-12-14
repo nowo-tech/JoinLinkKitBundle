@@ -450,6 +450,62 @@ final class JoinTest extends DatabaseTestCase
     }
 
     #[Test]
+    public function aFormerMemberWhoLeftJoinsAfreshInBothGrantModes(): void
+    {
+        foreach ([GrantMode::InTransaction, GrantMode::AfterCommit] as $mode) {
+            $this->connection->delete('host_board_member', ['actor' => 'erin']);
+            $operations = $this->operations(new JoinLinkSettings(grantMode: $mode));
+            $link       = $this->issue(5, operations: $operations);
+            $id         = $link->link->id;
+            $this->connection->insert('host_board_member', ['board_id' => 'b1', 'actor' => 'erin', 'role' => 'participant']);
+            self::assertSame(AcceptOutcome::AlreadyMember, $operations->accept(self::user('erin'), self::presented($link))->outcome);
+            self::assertSame(0, $this->uses($id->value));
+
+            // Erin leaves; the link never admitted her, so it may let her in now (a use, a grant).
+            $this->connection->delete('host_board_member', ['actor' => 'erin']);
+            self::assertSame(AcceptOutcome::Joined, $operations->accept(self::user('erin'), self::presented($link))->outcome, $mode->value);
+            self::assertSame(1, $this->uses($id->value));
+            self::assertSame(['erin'], $this->members());
+            $erin = $this->store->findAcceptance($id, new ActorRef('erin'));
+            self::assertInstanceOf(AcceptanceRecord::class, $erin);
+            self::assertSame(AcceptOutcome::Joined, $erin->outcome);
+            self::assertSame(AcceptanceState::Joined, $erin->state);
+
+            // Removed again: now this link admitted her, so it refuses.
+            $this->connection->delete('host_board_member', ['actor' => 'erin']);
+            try {
+                $operations->accept(self::user('erin'), self::presented($link));
+                self::fail('accepted');
+            } catch (JoinRefusedException $e) {
+                self::assertSame(JoinRefusedException::REMOVED, $e->reason);
+            }
+            self::assertSame(1, $this->uses($id->value));
+        }
+    }
+
+    #[Test]
+    public function aFormerMemberWhoLeftStillMeetsTheCap(): void
+    {
+        $operations = $this->operations();
+        $link       = $this->issue(1);
+        $this->connection->insert('host_board_member', ['board_id' => 'b1', 'actor' => 'erin', 'role' => 'participant']);
+        self::assertSame(AcceptOutcome::AlreadyMember, $operations->accept(self::user('erin'), self::presented($link))->outcome);
+        self::assertSame(AcceptOutcome::Joined, $operations->accept(self::user('carol'), self::presented($link))->outcome);
+        $this->connection->delete('host_board_member', ['actor' => 'erin']);
+        $this->assertGone(JoinLinkExhaustedException::class, 'used_up', static fn (): JoinResult => $operations->accept(self::user('erin'), self::presented($link)));
+        self::assertSame(AcceptOutcome::AlreadyMember, $this->store->findAcceptance($link->link->id, new ActorRef('erin'))?->outcome);
+
+        $other = $this->issue(5);
+        $this->connection->insert('host_board_member', ['board_id' => 'b1', 'actor' => 'erin', 'role' => 'participant']);
+        $operations->accept(self::user('erin'), self::presented($other));
+        $this->connection->delete('host_board_member', ['actor' => 'erin']);
+        $store                    = new ScriptedStore($this->store);
+        $store->reclaimAcceptance = static fn (): bool => false;
+        self::assertSame(AcceptOutcome::AlreadyAccepted, $this->operations(store: $store)->accept(self::user('erin'), self::presented($other))->outcome, 'reclaimed by another unit in between');
+        self::assertSame(0, $this->uses($other->link->id->value));
+    }
+
+    #[Test]
     public function aPendingAcceptanceKeepsItsUseUnderTheCap(): void
     {
         $afterCommit              = $this->operations(new JoinLinkSettings(grantMode: GrantMode::AfterCommit));

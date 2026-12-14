@@ -217,6 +217,17 @@ final readonly class DbalJoinLinkStore implements JoinLinkStoreInterface
     /**
      * {@inheritDoc}
      */
+    public function reclaimAcceptance(JoinLinkId $id, ActorRef $joiner, DateTimeImmutable $at): bool
+    {
+        return (int) $this->connection->executeStatement(
+            sprintf('UPDATE %s SET outcome = ?, state = ?, accepted_at = ? WHERE link_id = ? AND joiner_ref = ? AND outcome = ? AND state = ?', $this->tables->acceptance()),
+            [AcceptOutcome::Joined->value, AcceptanceState::PendingGrant->value, DbalSql::time($at), $id->value, $joiner->value, AcceptOutcome::AlreadyMember->value, AcceptanceState::Joined->value],
+        ) > 0;
+    }
+
+    /**
+     * {@inheritDoc}
+     */
     public function removePendingAcceptance(JoinLinkId $id, ActorRef $joiner): bool
     {
         return (int) $this->connection->executeStatement(

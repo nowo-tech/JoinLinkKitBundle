@@ -28,6 +28,7 @@ use Nowo\TransactionContract\ConflictCode;
 use Nowo\UiKitBundle\View\AuthPage;
 use Nowo\UiKitBundle\View\Label;
 use Nowo\UiKitBundle\View\Link;
+use SensitiveParameter;
 use Symfony\Component\Form\FormFactoryInterface;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -78,7 +79,7 @@ final readonly class JoinPageController
     /**
      * `GET /j/{token}`.
      */
-    public function open(Request $request, string $token): Response
+    public function open(Request $request, #[SensitiveParameter] string $token): Response
     {
         $presented = PresentedToken::fromToken($token);
 

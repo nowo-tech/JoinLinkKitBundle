@@ -558,7 +558,9 @@ final readonly class JoinLinkOperations
      * Inside the unit (REQ-RUNTIME-003): lock the link row and re-check it, then by the joiner's acceptance:
      *  - none: a member records `already_member` (no use); anyone else passes the cap, the acceptance is inserted
      *    `pending_grant` and the use counted, then the grant runs here (`in_transaction`) or after the commit;
-     *  - `joined`: a member gets `already_accepted`; a joiner no longer a member is refused (`removed`);
+     *  - `joined`: a member gets `already_accepted`; a joiner no longer a member is refused (`removed`) when this link
+     *    admitted them (outcome `joined`), and joins afresh (cap, use, row reclaimed) when they only were a member then
+     *    (outcome `already_member`);
      *  - `pending_grant` (a lost after-commit grant): a member settles it; anyone else is granted again (the use is already
      *    counted).
      * Returns the outcome, the locked link and whether the grant still has to run after the commit.
@@ -574,10 +576,23 @@ final readonly class JoinLinkOperations
         $this->assertUsable($locked, $now);
         $existing = $this->store->findAcceptance($id, $joiner);
         $member   = $provider->isMember($locked->resource, $joiner);
-        if ($existing instanceof AcceptanceRecord) {
-            if ($existing->state === AcceptanceState::Joined) {
-                return $member ? [AcceptOutcome::AlreadyAccepted, $locked, false] : throw new JoinRefusedException(JoinRefusedException::REMOVED);
+        if ($existing instanceof AcceptanceRecord && $existing->state === AcceptanceState::Joined) {
+            if ($member) {
+                return [AcceptOutcome::AlreadyAccepted, $locked, false];
             }
+            if ($existing->outcome === AcceptOutcome::Joined) {
+                throw new JoinRefusedException(JoinRefusedException::REMOVED);
+            }
+            // A former member this link never admitted (`already_member`) who left since: a fresh join.
+            if ($locked->isExhausted()) {
+                throw new JoinLinkExhaustedException();
+            }
+            // @igor-ignore - a database write through the store; the store keeps no state.
+            if (!$this->store->reclaimAcceptance($id, $joiner, $now)) {
+                return [AcceptOutcome::AlreadyAccepted, $locked, false];
+            }
+            $this->store->incrementUses($id);
+        } elseif ($existing instanceof AcceptanceRecord) {
             if ($member) {
                 // @igor-ignore - a database write through the store; the store keeps no state.
                 $this->store->settleAcceptance($id, $joiner, AcceptOutcome::Joined);

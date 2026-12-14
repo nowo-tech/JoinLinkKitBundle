@@ -73,7 +73,8 @@ Every accept works under the link row lock, by the joiner's acceptance:
 | none | yes | `AlreadyMember` recorded once (`joined`), no use |
 | none | no | cap checked (`JOIN_004` when used up), acceptance inserted `pending_grant` **before** the grant, use counted, grant, settled `joined` |
 | `joined` | yes | `AlreadyAccepted`, nothing written, no grant |
-| `joined` | no | refused, `JOIN_005` reason `removed`: the person joined through this link and was removed since; the link does not let them back (both grant modes) |
+| `joined`, outcome `joined` | no | refused, `JOIN_005` reason `removed`: the person joined through this link and was removed since; the link does not let them back (both grant modes) |
+| `joined`, outcome `already_member` | no | a fresh join: the person was a member when they opened the link and left since; cap checked, the row reclaimed (`joined`, `pending_grant`), use counted, grant |
 | `pending_grant` | yes | settled `joined`, `AlreadyAccepted`, no grant |
 | `pending_grant` | no | granted again (in the unit with `in_transaction`, after the commit with `after_commit`), no new use |
 

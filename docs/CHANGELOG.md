@@ -28,7 +28,8 @@ planned for 0.2.0 ([ROADMAP.md](ROADMAP.md)). Design and owner answers: [CONTRAC
   `grant()` and settled `joined` after it, the grant inside the same write unit (`transaction.grant_mode:
   in_transaction`, default) or after the commit with compensation (`after_commit`, at-least-once: a replay grants again
   only a `pending_grant` acceptance). Someone this link admitted who is no longer a member is refused (`JOIN_005`,
-  reason `removed`) in both modes. The issuer's right is re-checked at preview and accept (`security.recheck_issuer`);
+  reason `removed`) in both modes; someone who was already a member when they accepted and left since joins afresh
+  (cap checked, one use). The issuer's right is re-checked at preview and accept (`security.recheck_issuer`);
   a link whose issuer lost it, or that has no issuer, behaves as revoked (`issuer_lost_right`).
 - **Public join pages** (UiKit + FormKit, `web.enabled`): `GET /j/{token}` moves the link into the session and answers
   `303` to `GET /j`; `GET /j` shows the host's preview with Sign in / Create account / Join / Open; `POST /j/accept`

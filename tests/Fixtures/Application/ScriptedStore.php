@@ -35,6 +35,9 @@ final class ScriptedStore implements JoinLinkStoreInterface
     /** @var (Closure(AcceptanceRecord): bool)|null */
     public ?Closure $addAcceptance = null;
 
+    /** @var (Closure(JoinLinkId, ActorRef, DateTimeImmutable): bool)|null */
+    public ?Closure $reclaimAcceptance = null;
+
     /** @var (Closure(DateTimeImmutable, int): int)|null */
     public ?Closure $purgeClosed = null;
 
@@ -100,6 +103,11 @@ final class ScriptedStore implements JoinLinkStoreInterface
     public function settleAcceptance(JoinLinkId $id, ActorRef $joiner, AcceptOutcome $outcome): bool
     {
         return $this->inner->settleAcceptance($id, $joiner, $outcome);
+    }
+
+    public function reclaimAcceptance(JoinLinkId $id, ActorRef $joiner, DateTimeImmutable $at): bool
+    {
+        return $this->reclaimAcceptance instanceof Closure ? ($this->reclaimAcceptance)($id, $joiner, $at) : $this->inner->reclaimAcceptance($id, $joiner, $at);
     }
 
     public function removePendingAcceptance(JoinLinkId $id, ActorRef $joiner): bool

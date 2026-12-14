@@ -86,6 +86,12 @@ interface JoinLinkStoreInterface
     public function settleAcceptance(JoinLinkId $id, ActorRef $joiner, AcceptOutcome $outcome): bool;
 
     /**
+     * Turns a settled `already_member` acceptance into a fresh claim (`joined`, `pending_grant`, accepted at `$at`): the
+     * joiner left the resource and joins again through this link. Returns whether such a row was changed.
+     */
+    public function reclaimAcceptance(JoinLinkId $id, ActorRef $joiner, DateTimeImmutable $at): bool;
+
+    /**
      * Deletes a pending acceptance of the joiner for the link (a refused grant). Returns whether a row was deleted.
      */
     public function removePendingAcceptance(JoinLinkId $id, ActorRef $joiner): bool;
