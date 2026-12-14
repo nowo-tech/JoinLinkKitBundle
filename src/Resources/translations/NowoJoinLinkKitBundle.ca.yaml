@@ -44,6 +44,7 @@ join_link_kit:
         capacity: "No queden places."
         blocked: "No t'hi pots unir."
         role_refused: "L'enllaç concedeix un rol que no està permès."
+        removed: "Vas sortir o et van treure; aquest enllaç no et pot tornar a afegir."
         refused: "No s'accepta aquesta sol·licitud per unir-se."
     flash:
         joined: "T'hi has unit."

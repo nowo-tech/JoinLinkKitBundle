@@ -6,7 +6,7 @@
 
 Scope: every file under `src/` (PHP classes, interfaces and enums, the Doctrine XML mappings, the Twig template, the
 translation catalogues; `src/Testing` ships with the package and counts as production). Audit command:
-`find src -type f | wc -l` → **128**. Requirement IDs are defined in [`spec.md`](spec.md#functional-requirements).
+`find src -type f | wc -l` → **130**. Requirement IDs are defined in [`spec.md`](spec.md#functional-requirements).
 
 | Source file | Spec section | Requirement IDs |
 | --- | --- | --- |
@@ -20,6 +20,7 @@ translation catalogues; `src/Testing` ships with the package and counts as produ
 | `src/Application/TokenFactory.php` | Token | FR-TOKEN-001 |
 | `src/Bridge/AuditKit/AuditKitJoinLinkAuditSink.php` | Audit | FR-AUDIT-001 |
 | `src/Bridge/AuthKit/AuthKitRegistrationAvailability.php` | AuthKit | FR-AUTH-001 |
+| `src/Bridge/Monolog/RedactJoinTokensProcessor.php` | Token | FR-TOKEN-001 |
 | `src/Bridge/Scheduler/JoinLinkPurgeSchedule.php` | Retention | FR-RETENTION-001 |
 | `src/Bridge/Scheduler/PurgeJoinLinks.php` | Retention | FR-RETENTION-001 |
 | `src/Bridge/Scheduler/PurgeJoinLinksHandler.php` | Retention | FR-RETENTION-001 |
@@ -45,6 +46,7 @@ translation catalogues; `src/Testing` ships with the package and counts as produ
 | `src/Domain/Exception/TooManyOpenLinksException.php` | Issue | FR-ISSUE-001 |
 | `src/Domain/Link/AcceptOutcome.php` | Accept | FR-ACCEPT-001 |
 | `src/Domain/Link/AcceptanceRecord.php` | Accept | FR-ACCEPT-001 |
+| `src/Domain/Link/AcceptanceState.php` | Accept | FR-ACCEPT-001, FR-CONC-001 |
 | `src/Domain/Link/ActorExport.php` | Privacy | FR-PRIVACY-001 |
 | `src/Domain/Link/GrantMode.php` | Accept | FR-ACCEPT-001 |
 | `src/Domain/Link/IssueRequest.php` | Issue | FR-ISSUE-001 |
@@ -139,5 +141,5 @@ translation catalogues; `src/Testing` ships with the package and counts as produ
 | `src/Resources/views/join.html.twig` | Web pages | FR-WEB-001 |
 | `src/Testing/JoinResourceProviderContractTestCase.php` | Contract test kit | FR-TESTKIT-001 |
 
-| Total production sources | 128 / 128 |
+| Total production sources | 130 / 130 |
 | --- | --- |

@@ -170,6 +170,8 @@ final class AdaptersTest extends TestCase
         self::assertSame($a->value, $b->value, 'one /64');
         self::assertSame(hash('sha256', 'salt|2001:db8:1:2::/64'), $a->value);
         self::assertSame(hash('sha256', 'salt|unknown'), $keys->fromRequest(Request::create('/', server: ['REMOTE_ADDR' => 'not-an-ip']))->value);
+        self::assertSame($v4->value, $keys->fromRequest(Request::create('/', server: ['REMOTE_ADDR' => '::ffff:203.0.113.7']))->value, 'an IPv4-mapped address buckets by its IPv4');
+        self::assertNotSame($v4->value, $keys->fromRequest(Request::create('/', server: ['REMOTE_ADDR' => '::ffff:203.0.113.8']))->value);
         self::assertNotSame($v4->value, (new ClientKeyFactory('other'))->fromRequest(Request::create('/', server: ['REMOTE_ADDR' => '203.0.113.7']))->value);
     }
 

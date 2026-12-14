@@ -222,6 +222,12 @@ final class JoinPagesTest extends WebTestCase
         self::assertSame('2', $this->browser->getResponse()->headers->get('Retry-After'));
 
         $this->hooks()->beforeGrant = static function (): never {
+            throw new ConcurrencyConflict(3, TransientFailureKind::LockWaitTimeout, 0, new RuntimeException('lock'));
+        };
+        $this->browser->submit($form);
+        self::assertSame('1', $this->browser->getResponse()->headers->get('Retry-After'), 'never below one second');
+
+        $this->hooks()->beforeGrant = static function (): never {
             throw new ConcurrencyConflict(1, TransientFailureKind::Deadlock, null, new RuntimeException('lock'), true);
         };
         $this->browser->submit($form);

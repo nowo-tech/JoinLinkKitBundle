@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Nowo\JoinLinkKitBundle\Infrastructure\Symfony\DependencyInjection;
 
+use Monolog\LogRecord;
 use Nowo\AuditKitBundle\ActionLog\ActionLogRecorderInterface;
 use Nowo\FormKitBundle\Attribute\FormKitConfig;
 use Nowo\JoinLinkKitBundle\Application\ConfiguredJoinLinkSettingsProvider;
@@ -14,6 +15,7 @@ use Nowo\JoinLinkKitBundle\Application\ProviderRegistry;
 use Nowo\JoinLinkKitBundle\Application\ResourceTypeSettings;
 use Nowo\JoinLinkKitBundle\Bridge\AuditKit\AuditKitJoinLinkAuditSink;
 use Nowo\JoinLinkKitBundle\Bridge\AuthKit\AuthKitRegistrationAvailability;
+use Nowo\JoinLinkKitBundle\Bridge\Monolog\RedactJoinTokensProcessor;
 use Nowo\JoinLinkKitBundle\Bridge\Scheduler\JoinLinkPurgeSchedule;
 use Nowo\JoinLinkKitBundle\Bridge\Scheduler\PurgeJoinLinks;
 use Nowo\JoinLinkKitBundle\Bridge\Scheduler\PurgeJoinLinksHandler;
@@ -101,7 +103,7 @@ final class ServiceDefinitions
      */
     public static function register(ContainerBuilder $container, array $config): void
     {
-        /** @var array{resource_types: array<string, array{default_role: string, default_expires_in: string, min_expires_in: string, max_expires_in: string, max_uses_limit: int, manage_roles: list<string>|null}>, actor_resolver: ?string, doctrine: array{entity_manager: ?string, table_prefix: string, mapping: string}, transaction: array{max_replays: int, grant_mode: string, conflict_status: int}, limits: array{max_active_per_resource: int, list_page_size: int}, rate_limit: array<string, mixed>, retention: array{closed_days: int}, web: array{enabled: bool, path_prefix: string, pending_ttl: string, login_route: ?string, register_route: ?string, layout: ?string, registration_availability: ?string}, links: array{url_generator: ?string}, audit: array{auditkit: bool, sink: ?string, log_level: string}, scheduler: array{enabled: bool, frequency: string}, security: array{access_roles: list<string>, access_checker: ?string, allow_unauthenticated: bool, manage_roles: list<string>, recheck_issuer: bool, hide_forbidden_resources: bool}} $config */
+        /** @var array{resource_types: array<string, array{default_role: string, default_expires_in: string, min_expires_in: string, max_expires_in: string, max_uses_limit: int, manage_roles: list<string>|null}>, actor_resolver: ?string, doctrine: array{entity_manager: ?string, table_prefix: string, mapping: string}, transaction: array{max_replays: int, grant_mode: string, conflict_status: int}, limits: array{max_active_per_resource: int, list_page_size: int}, rate_limit: array<string, mixed>, retention: array{closed_days: int}, web: array{enabled: bool, path_prefix: string, pending_ttl: string, login_route: ?string, register_route: ?string, layout: ?string, registration_availability: ?string}, links: array{url_generator: ?string}, audit: array{auditkit: bool, sink: ?string, log_level: string}, scheduler: array{enabled: bool, frequency: string}, security: array{access_roles: list<string>, access_checker: ?string, allow_unauthenticated: bool, manage_roles: list<string>, recheck_issuer: bool, hide_forbidden_resources: bool, redact_log_tokens: bool}} $config */
         $logger = new Reference('logger', ContainerInterface::NULL_ON_INVALID_REFERENCE);
         $events = new Reference('event_dispatcher', ContainerInterface::NULL_ON_INVALID_REFERENCE);
         $clock  = new Reference('clock');
@@ -158,6 +160,7 @@ final class ServiceDefinitions
 
         self::web($container, $config, $clock);
         self::scheduler($container, $config['scheduler'], $logger);
+        self::logging($container, $config['security']['redact_log_tokens']);
         self::commands($container, $clock);
     }
 
@@ -342,6 +345,17 @@ final class ServiceDefinitions
         $container->setDefinition(PurgeJoinLinksHandler::class, (new Definition(PurgeJoinLinksHandler::class, [new Reference(JoinLinkOperations::class), $logger]))
             ->addTag('messenger.message_handler', ['handles' => PurgeJoinLinks::class])
             ->addTag('monolog.logger', ['channel' => 'join_link_kit']));
+    }
+
+    /**
+     * The Monolog processor that redacts join tokens (QJA-L2): on by default, skipped without Monolog 3.
+     */
+    private static function logging(ContainerBuilder $container, bool $redact): void
+    {
+        if (!$redact || !class_exists(LogRecord::class)) {
+            return;
+        }
+        $container->setDefinition(RedactJoinTokensProcessor::class, (new Definition(RedactJoinTokensProcessor::class))->addTag('monolog.processor'));
     }
 
     /**

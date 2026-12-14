@@ -2,7 +2,7 @@
 
 Status 2026-12-13: **v1.0, answered.** The owner accepted every Q-JL question as recommended ([§23](#23-answers-2026-12-13)).
 Repository `nowo-tech/JoinLinkKitBundle` (public, MIT); the package `nowo-tech/join-link-kit-bundle` is registered on
-Packagist. First consumers: Quedamos (plans, Q-03) and open-fairshare (expense groups). What 0.1.0 implements
+Packagist. First consumers: a first consumer app (event plans, DDD host) and open-fairshare (expense groups). What 0.1.0 implements
 differently from the text below is listed in [§24](#24-010-deviations-from-this-contract); the code and
 [CONFIGURATION.md](CONFIGURATION.md) are the reference for 0.1.0.
 
@@ -48,7 +48,7 @@ differently from the text below is listed in [§24](#24-010-deviations-from-this
    `grant()` adds the membership (host code, inside the bundle's write unit or the host's own transaction).
 5. Accept requires an authenticated user, a POST with CSRF (web) or the API's auth; **idempotent**: the same user
    accepting again gets the same outcome and consumes no use; an existing member consumes no use either.
-6. Links are **revocable** at once (P-02), **rotatable** (new token, same settings, old one revoked), capped per
+6. Links are **revocable** at once, **rotatable** (new token, same settings, old one revoked), capped per
    resource, and purged after expiry / revocation with their acceptance rows.
 7. Rate limits (symfony/rate-limiter) on preview, unknown-token misses, accept and issue; 429 + `Retry-After`.
 8. Web flow mirrors AuthKit invitations: `GET /j/{token}` moves the token into the session and redirects to the
@@ -64,8 +64,7 @@ differently from the text below is listed in [§24](#24-010-deviations-from-this
 
 | Source | Version read | What was read |
 | --- | --- | --- |
-| Quedamos kit | `other/Quedamos/docs/kit/{producto,arquitectura,pruebas}.md` | Q-03, Q-08, Q-09; access table (invited-not-accepted = minimal preview); "tokens de invitación almacenados como hash"; P-02 |
-| Quedamos API | `other/Quedamos/docs/api/openapi.json` | `POST /api/v1/plans/{planId}/invitations` (201 `{id,url,expiresAt}`), `DELETE …/invitations/{invitationId}`, `GET /api/v1/invitations/{token}` (preview `{name,startDate}`, `security: []`), `POST …/{token}/accept` (200 `Plan`); 404 / 409 / 410 / 429 problems |
+| First consumer app | product, architecture and test notes; its API description | Invitation as hash-only token, minimal preview for an invited-not-accepted visitor, purge of a whole plan, revoke-vs-accept race; issue / revoke / preview / accept endpoints with 404 / 409 / 410 / 429 problems |
 | open-fairshare | `master` @ `e590577` | `ExpenseGroup::$inviteCode` (`bin2hex(random_bytes(8))`, clear, unique), `GroupController::join()` `GET|POST /join/{code}` joins on GET, no expiry / revoke / preview / limiter |
 | AuthKitBundle | local `v2.10.0` | `docs/INVITATIONS.md` (hash-only token, session move, single use, grant handler, purge), `docs/LOGIN-TARGET.md` (guard, voters) |
 | ShortLinkBundle | local `v1.0.0` README | Public stateless `/s/{code}` redirect, 7-char base62 codes stored in clear, click log |
@@ -73,14 +72,13 @@ differently from the text below is listed in [§24](#24-010-deviations-from-this
 | AuditKitBundle | local `v2.2.0` | `ActionLogRecorderInterface::record()` / `recordAndFlush()` |
 | LoginThrottleBundle | README | Login throttling only (firewall `login_throttling`), not a generic limiter |
 | House rules | nowo-tech bundle standards (`BUNDLES_FULL_SPECS_DETAILS.md`, `BUNDLES_FIX_RULES.md`) | REQ-ARCH-001 / 002, REQ-RUNTIME-002 / 003, REQ-SEC-005 / 006, REQ-UI-002 / 003, REQ-I18N-001…003, REQ-TEST-*, REQ-DEMO-014 / 015, public API path rule |
-| Template | The SeedKitBundle contract | Section style |
 
 ## 0. Findings that shaped the contract
 
 | # | Finding | Effect |
 |---|---|---|
 | F1 | A join link is a **bearer secret**; a ShortLink code is a 7-char base62 public code (~41 bits) stored in clear, with a click log of IP / referrer | A join link is **not** a short link and never wrapped in one (the short code would become the secret with 41 bits, and the redirect target would store the token in clear in `nowo_short_link`). No ShortLink dependency. The 43-char token is already short enough for chat apps and QR codes |
-| F2 | Tokens in URL paths leak: browser history, `Referer`, proxy / access logs, analytics, link-unfurl bots of chat apps (they GET the URL) | Web: session move + 303 to `/j` (AuthKit pattern), `Referrer-Policy: no-referrer`, `no-store`, `noindex`; GET never mutates, so unfurl bots cannot join or consume; JSON API takes the token in the **body** (`POST …/preview`, `POST …/accept`), Q-JL-4. Quedamos' OpenAPI puts it in the path (finding for Quedamos, §20) |
+| F2 | Tokens in URL paths leak: browser history, `Referer`, proxy / access logs, analytics, link-unfurl bots of chat apps (they GET the URL) | Web: session move + 303 to `/j` (AuthKit pattern), `Referrer-Policy: no-referrer`, `no-store`, `noindex`; GET never mutates, so unfurl bots cannot join or consume; JSON API takes the token in the **body** (`POST …/preview`, `POST …/accept`), Q-JL-4. A host API that puts the token in the path has the same leak (§20) |
 | F3 | "Shown once" conflicts with "copy the link again later" | Rotation: issue a new token for the same link settings, old token stops at once. Lists show a non-secret **hint** (last 4 chars) and label only. Q-JL-3 |
 | F4 | Max uses + concurrent accepts at the last slot; revoke racing accept | Accept locks the link row (`FOR UPDATE`) inside one write unit; revoke is a conditional `UPDATE` on the same row: linearizable, the last slot is taken once, an accept after the revoke commit is refused (§10) |
 | F5 | "Host adds the membership in its own transaction" vs "consume a use exactly once" | Claim and grant in **one** transaction: the bundle opens a unit on the configured connection (default = host's default); a host transaction already open turns it into a savepoint, so a DDD host can call the operation from its own command handler. Different connection = documented at-least-once with an idempotent `grant()` (Q-JL-6) |
@@ -99,7 +97,7 @@ state.
 **Non-goals (0.x):**
 
 - No account creation, no e-mail sending, no targeted (per-e-mail) invitations: AuthKit invitations do that (§2).
-- No RSVP, reconfirmation, waitlist or approval queue (Quedamos keeps RSVP; date / budget reconfirmation stays in the
+- No RSVP, reconfirmation, waitlist or approval queue (a host keeps RSVP; date / budget reconfirmation stays in the
   app). An "approval required" mode may come later (Q-JL-10).
 - No short codes, vanity codes, click analytics or redirects to external URLs (ShortLinkBundle's field).
 - No non-expiring links (Q-JL-9).
@@ -138,8 +136,8 @@ Coexistence (documented in `docs/AUTHKIT.md`, no code dependency on AuthKit):
 | Item | Proposal |
 |---|---|
 | Name | `JoinLinkKitBundle`, Composer `nowo-tech/join-link-kit-bundle`, GitHub `nowo-tech/JoinLinkKitBundle` (public, MIT) |
-| Namespace / class | `Nowo\JoinLinkKitBundle` / `NowoJoinLinkKitBundle`; config root `nowo_join_link_kit`; Twig `@NowoJoinLinkKit`; translation domain `NowoJoinLinkKitBundle` (en, es, ca, eu, gl, fr, pt); tag `nowo_join_link_kit.resource_provider`; attribute `#[AsJoinResourceProvider]`; routes `nowo_join_link_kit_*` |
-| PHP / Symfony | `>=8.2 <8.6`; `^7.4 \|\| ^8.0`; demos Symfony 7.4 + 8.1 on FrankenPHP worker; MySQL 8.4 + 9.x, MariaDB 11.4, PostgreSQL 17 in CI |
+| Namespace / class | `Nowo\JoinLinkKitBundle` / `NowoJoinLinkKitBundle`; config root `nowo_join_link_kit`; Twig `@NowoJoinLinkKitBundle`; translation domain `NowoJoinLinkKitBundle` (10 locales, §24 row 9); tag `nowo_join_link_kit.resource_provider`; attribute `#[AsJoinResourceProvider]`; routes `nowo_join_link_kit_*` |
+| PHP / Symfony | `>=8.2 <8.7`; `^7.4 \|\| ^8.0`; demos Symfony 7.4 + 8.1 on FrankenPHP worker; MySQL 8.4 + 9.x, MariaDB 11.4, PostgreSQL 17 in CI |
 | Runtime deps | `symfony/{framework-bundle,config,dependency-injection,http-kernel,routing,uid,clock,event-dispatcher,rate-limiter,console}`, `doctrine/dbal ^3.8.2 \|\| ^4.0`, `doctrine/doctrine-bundle`, `doctrine/orm` (read-only mapping of bundle tables), `nowo-tech/transaction-contract ^1.0`, `nowo-tech/transaction-doctrine ^1.7`, `psr/log`, `psr/clock` |
 | Suggest | `symfony/security-bundle` (required for web pages / API), `symfony/security-csrf`, `nowo-tech/ui-kit-bundle` + `nowo-tech/form-kit-bundle` (pages), `nowo-tech/audit-kit-bundle`, `nowo-tech/qr-code-bundle` (QR of a fresh link), `nowo-tech/auth-kit-bundle` (sign-in / register buttons), `symfony/scheduler` (purge) |
 | Not used | ShortLinkBundle (F1), LoginThrottleBundle (F10); no own TypeScript in 0.x (copy button uses UiKit's clipboard action) |
@@ -286,7 +284,7 @@ interface JoinResourceProviderInterface
 | Table | Columns |
 |---|---|
 | `nowo_join_link` | `id` UUID v7 PK; `resource_type`, `resource_id` (bin NO PAD); `role`; `label` nullable; `token_hash` BINARY(32) **unique**; `token_hint` CHAR(4); `issued_by` (bin, nullable after forget); `issued_at`; `expires_at`; `max_uses` nullable int; `uses` int default 0; `revoked_at`, `revoked_by` (bin), `revoke_reason` nullable; `rotated_from` nullable; `version` int; indexes `(resource_type, resource_id, revoked_at, expires_at)`, `(expires_at)`, `(revoked_at)` |
-| `nowo_join_link_acceptance` | `id` UUID v7 PK; `link_id` FK cascade; `joiner_ref` (bin NO PAD); `outcome` (`joined|already_member`); `accepted_at`; **unique `(link_id, joiner_ref)`**; index `(joiner_ref)` for forget / export |
+| `nowo_join_link_acceptance` | `id` UUID v7 PK; `link_id` FK cascade; `joiner_ref` (bin NO PAD); `outcome` (`joined|already_member`); `accepted_at`; `state` (`pending_grant|joined`, §24 row 19); **unique `(link_id, joiner_ref)`**; index `(joiner_ref)` for forget / export |
 
 - Collation listener sets binary NO PAD (`utf8mb4_0900_bin` / `utf8mb4_nopad_bin`) on every ref column; PostgreSQL
   `bytea` / `text` exact. `===` re-check after every lookup by resource or actor (REQ-SEC-006 rules 2 / 6).
@@ -304,7 +302,7 @@ interface JoinResourceProviderInterface
 | `list` | user, resource, status filter, keyset cursor | Snapshots (hint, label, uses, status); 50 per page |
 | `preview` | `PresentedToken` | `JoinPreviewView` (preview + link status + `canAccept` + whether the viewer is signed in / already member); limiter `preview` + `miss` |
 | `accept` | user, `PresentedToken` | `JoinResult` (§10) |
-| `purgeResource` | resource (host call, no user) | Revokes `purged` and deletes all links of a resource (Quedamos Q-08 purge, open-fairshare group delete) |
+| `purgeResource` | resource (host call, no user) | Revokes `purged` and deletes all links of a resource (a deleted plan, open-fairshare group delete) |
 | `forgetActor` / `exportActor` | actor ref | GDPR (§14) |
 
 ## 10. Accept semantics and concurrency (REQ-RUNTIME-003)
@@ -319,7 +317,7 @@ interface JoinResourceProviderInterface
    d. `grant()` (host writes its membership; `JoinRefusedException` ⇒ whole unit rolled back, nothing consumed);
    e. commit; then `JoinLinkAcceptedEvent`, audit, redirect to `landingPath()`.
 3. Revoke: `UPDATE … SET revoked_at = ?, revoked_by = ?, revoke_reason = ? WHERE id = ? AND revoked_at IS NULL`
-   (takes the same row lock); an accept committed before it stands, any accept after it gets `JOIN_003` (P-02).
+   (takes the same row lock); an accept committed before it stands, any accept after it gets `JOIN_003`.
 
 | Write path | Unit | Control | Conflict |
 |---|---|---|---|
@@ -372,7 +370,7 @@ button and optional QR. Guard: no user ⇒ 302 / 401; `canManage` false ⇒ 404 
 | `POST /accept` | `{token}` | 200 `{outcome, resource:{type,id}, landingPath}`; 401 / 403 / 404 / 410 / 409 / 429 |
 
 Problem details (`application/problem+json`) with `code`; `X-Conflict-Code` on conflicts; CSRF for session-cookie
-auth (REQ-SEC-005), none for bearer-token auth. Hosts with their own API (Quedamos `/api/v1/plans/{planId}/invitations`)
+auth (REQ-SEC-005), none for bearer-token auth. Hosts with their own API (e.g. `/api/v1/plans/{planId}/invitations`)
 call `JoinLinkOperations` from their controllers and disable the bundle API (`api.enabled: false`).
 
 ## 12. Events and audit
@@ -380,7 +378,7 @@ call `JoinLinkOperations` from their controllers and disable the bundle API (`ap
 Events (`Domain\Event`, after commit, VOs and ids only, never token / hash / URL): `JoinLinkAccessCheckEvent`,
 `JoinLinkIssuedEvent`, `JoinLinkRotatedEvent`, `JoinLinkRevokedEvent` (reason), `JoinLinkAcceptedEvent` (link id,
 resource, joiner, outcome, role), `JoinLinkRefusedEvent` (link id, resource, joiner, code / reason; e.g. exhausted),
-`JoinLinksPurgedEvent` (counts). Quedamos listens to `JoinLinkAcceptedEvent` (or acts inside `grant()`) to create the
+`JoinLinksPurgedEvent` (counts). A host listens to `JoinLinkAcceptedEvent` (or acts inside `grant()`) to create, for example, a
 pending RSVP.
 
 Audit (`JoinLinkAuditSinkInterface`; AuditKit bridge when `ActionLogRecorderInterface` exists, `audit.auditkit: true`,
@@ -398,7 +396,7 @@ role, hint, outcome; no token, hash or URL.
 | Token leak via URL (history, Referer, logs, analytics) | Session move + 303 to `/j`; `no-referrer`; API takes token in body; docs: exclude `/j/` from access-log query strings and analytics; token never logged by the bundle (redacting VO) |
 | Link-unfurl bots / prefetchers consuming or joining | GET never mutates; accept needs a user + POST + CSRF |
 | Forced join (CSRF, `<img src>`) | POST only, CSRF bound to link id, fail closed |
-| Replay after revoke / race at max uses | Row lock + conditional updates (§10); P-02 test |
+| Replay after revoke / race at max uses | Row lock + conditional updates (§10); revoke-vs-accept test |
 | Preview data leak (members, e-mails, internals) | `JoinPreview` has no such fields; host chooses; test kit grep; no OpenGraph |
 | IDOR on manage (revoke another resource's link) | Link's resource re-checked `===` against the route resource + `canManage` |
 | Privilege escalation via role | `validateGrant()` at issue; role re-validated at accept by `grant()` |
@@ -426,8 +424,9 @@ limiter by service id or disable one (`null`).
 
 - Personal data held: issuer / revoker / joiner **refs** (pseudonymous ids) and timestamps; no names, e-mails, IPs.
 - Retention: acceptances live as long as their link plus `retention.closed_days` (default 30) after expiry / revoke;
-  `purgeResource()` deletes everything of a resource (Quedamos Q-08).
-- `nowo:join-link-kit:actor:forget <ref>`: deletes acceptances of the ref and nulls `issued_by` / `revoked_by`;
+  `purgeResource()` deletes everything of a resource (a deleted plan or group).
+- `nowo:join-link-kit:actor:forget <ref>`: revokes the open links the ref issued (`issuer_lost_right`), deletes the
+  ref's acceptances and nulls `issued_by` / `revoked_by` (§24 row 20);
   `exportActor()` returns the ref's acceptances and issued links (snapshots) for access requests.
 - Preview fields are host data shown to anyone holding the link: docs tell hosts to avoid personal data (an
   organiser's full name, a home address) unless that is their deliberate, documented choice (Q-JL-12).
@@ -488,7 +487,7 @@ flat memory); Igor + `phpstan-frankenphp` clean.
 
 ## 17. Standard vs DDD host (REQ-ARCH-001)
 
-| Topic | Standard host | DDD host (Quedamos) |
+| Topic | Standard host | DDD host (first consumer app) |
 |---|---|---|
 | Provider | Extend `AbstractJoinResourceProvider`, call entity services; `grant()` adds the entity and flushes its EM inside the unit | Implement the interface in Infrastructure; `grant()` dispatches the `JoinPlan` command handler synchronously inside the unit |
 | Access | `security.manage_roles` or a voter on the resource | Own `JoinLinkAccessCheckerInterface` reading the Planning permission policy |
@@ -506,7 +505,7 @@ custom checker and actor resolver).
 | **A** | **0.1.0** | §5–§10, §11.1, §12–§17, console purge / forget, AuditKit + AuthKit + Scheduler bridges, contract test kit, demo (two users, one "board" resource, UiKit) | **Immediate** |
 | **B** | **0.2.0** | §11.2 manage UI + Twig LinkPanel, §11.3 JSON API v1 + OpenAPI, QR bridge, Playwright e2e | **Immediate** (API) |
 | C | 0.3.0 | Approval-required links (Q-JL-10), per-link landing override, MCP tool `join_link_issue` if asked | Batched |
-| 1.0.0 | after Quedamos slice 2 | `bundle-req-audit` 100 %, SEC-004 | Immediate |
+| 1.0.0 | after the first consumer app ships it | `bundle-req-audit` 100 %, SEC-004 | Immediate |
 
 ## 19. Test strategy (PHPUnit, 100 % PHP coverage, real databases)
 
@@ -516,7 +515,7 @@ custom checker and actor resolver).
 - **Application:** issue / rotate / revoke / list / preview / accept paths and every `JOIN_00x`; idempotent re-accept
   (no second use, no second `grant()`); already-member path; refusal rollback; issuer re-check; purgeResource.
 - **Concurrency (two DBAL connections, 3 DBs):** last-slot race ⇒ one `Joined`, one `JOIN_004`; revoke vs accept
-  (P-02); double submit same user ⇒ `Joined` + `AlreadyAccepted`; injected deadlock ⇒ replay then `CONFLICT_001`;
+  ; double submit same user ⇒ `Joined` + `AlreadyAccepted`; injected deadlock ⇒ replay then `CONFLICT_001`;
   host transaction open ⇒ savepoint; host grant throws ⇒ nothing consumed; connection usable afterwards.
 - **Security:** route × profile matrix (anonymous, user, manager, other resource's manager, custom checker, event
   deny) ⇒ 302 / 401 / 403 / 404 / 200; CSRF missing / foreign link id; GET `/j/{token}` writes nothing in the DB;
@@ -530,17 +529,15 @@ custom checker and actor resolver).
 
 ## 20. Consumer sketches (informative)
 
-### 20.1 Quedamos (DDD, PHP 8.5, Symfony 8.2, MySQL 9.7)
+### 20.1 First consumer app (DDD host)
 
-- Provider `plan` in `Planning\Infrastructure\JoinLink\PlanJoinProvider`: `preview()` = plan name + start date + IANA
-  zone (null when the plan is finalised past its reopen window or purged); `grant()` = `JoinPlan` command (Membership
-  + Rsvp `pending`, unique plan + account), refuses paused accounts (`not_eligible`) and purged / locked plans;
-  `landingPath()` = `/plans/{id}`.
-- Planning's `Invitation` aggregate (arquitectura.md table) becomes the bundle's link; Quedamos keeps RSVP and the
-  reconfirmation flag (date / budget change) in its own model.
-- API: Quedamos' controllers map `POST /api/v1/plans/{planId}/invitations` → `issue`, `DELETE …/{invitationId}` →
-  `revoke`, preview / accept → `preview` / `accept`. Q-08 purge calls `purgeResource()` in the purge unit.
-- P-02: covered by the bundle's revoke-vs-accept test plus Quedamos' browser test.
+- Provider `plan` in the app's Infrastructure layer: `preview()` = plan name + start date + IANA zone (null when the
+  plan is closed or purged); `grant()` = a synchronous `JoinPlan` command (membership + pending RSVP, unique plan +
+  account), refuses paused accounts (`not_eligible`) and purged / locked plans; `landingPath()` = `/plans/{id}`.
+- The app's own invitation model becomes the bundle's link; the app keeps RSVP and reconfirmation in its own model.
+- API: the app's controllers map issue / revoke / preview / accept to `JoinLinkOperations`; its plan purge calls
+  `purgeResource()` in the purge unit.
+- Revoke vs accept: covered by the bundle's test plus the app's browser test.
 
 ### 20.2 open-fairshare (standard Symfony, MySQL)
 
@@ -627,9 +624,14 @@ The code of 0.1.0 differs from the text above in these accepted points:
 | 10 | No `ui`, `api` or `qr` configuration keys in 0.1.0 | They arrive with 0.2.0; the strict tree refuses them until then |
 | 11 | The write unit uses Symfony's `doctrine` registry, so a host entity manager closed by a conflict is repaired; the configuration key is `doctrine.entity_manager` (not `doctrine.connection`) | The host's `grant()` may flush its own entity manager inside the unit; the bundle's connection is the manager's connection |
 | 12 | A replay by a member this link already admitted answers `AlreadyAccepted` (not `AlreadyMember`) | The recorded acceptance tells the two apart; an existing member without an acceptance still gets `AlreadyMember` and one recorded row |
-| 13 | In `after_commit` mode a replay by the joiner calls `grant()` again (at-least-once) | Repairs the window between the claim commit and the grant; `grant()` must be idempotent |
+| 13 | In `after_commit` mode a replay calls `grant()` again only while the acceptance is `pending_grant` (at-least-once); a settled acceptance is never granted again | Repairs the window between the claim commit and the grant without letting a removed member back in; `grant()` must be idempotent |
 | 14 | `purgeResource()` deletes the links, their acceptances and the lock row directly; it does not write a `purged` revoke first (section 9) | The resource is gone, so nothing is left to read the revoke; one delete per batch keeps the purge bounded. `RevokeReason::Purged` stays in the enum for 0.2.0 listings |
 | 15 | Configuration keys beyond section 15: `actor_resolver`, `links.url_generator`, `web.layout`, `web.registration_availability`, `audit.sink`, `scheduler.*`; no `transaction.runner` | Each port of section 7 can be replaced by a service id; the runner is always transaction-doctrine's |
 | 16 | Extra operations `browse()` (list without a user, for the console), `locate()` (token to id for the pages) and `purgeClosed()` (retention); `rotate()` shares the `issue` rate limit | Needed by the console, the pages and the purge; a rotate issues a token |
 | 17 | The preview image field is `imagePath` (same-origin path), not `imageUrl` | The name says what is accepted |
 | 18 | The join flash message is translated when the controller stores it | Host layouts print flashes as text |
+| 19 | An acceptance has a state, `pending_grant` → `joined` (column `state`). The member check, the cap and the insert all run under the link row lock; the acceptance is inserted (`pending_grant`) before `grant()`, and the claim branches on whether the insert added a row (no second use, no second grant). A replay by someone whose settled acceptance exists but who is no longer a member is refused, `JOIN_005` reason `removed`, in both grant modes (QJA-L1, QJA-L3) | A removed member could otherwise re-enter through the link that once admitted them, past the cap; the state tells a lost grant (retry) from a settled one (refuse) |
+| 20 | `forgetActor()` first revokes, in the same unit, every open link the actor issued (`issuer_lost_right`, no revoker), then erases; the revoked events follow the commit. With `security.recheck_issuer` on, a link without an issuer fails closed (QJA-M1) | A forgotten issuer can no longer be re-checked, so its links must not stay usable by default |
+| 21 | Configuration key `security.redact_log_tokens` (default `true`): a Monolog 3 processor (`Bridge\Monolog\RedactJoinTokensProcessor`, tag `monolog.processor`) redacts join tokens in every log record (QJA-L2) | The router, the HTTP kernel and error trackers log the request URI of `GET /j/{token}` before the bundle redirects |
+| 22 | The console commands (`console.command` with `command`), the Scheduler schedule (`scheduler.schedule_provider`) and the purge handler (`messenger.message_handler` with `handles`) are registered by explicit tags in `ServiceDefinitions`, and the join routes by the route loader type `nowo_join_link_kit`, not by `#[AsCommand]` / `#[AsMessageHandler]` / `#[Route]` attributes. Owner OK 2026-12-14: JoinLinkKit is an exception to REQ-SF-004 rule 8 (route loader) | Bundle services are not autoconfigured, so each gets its dependencies and its tag explicitly; the schedule and the handler exist only with `scheduler.enabled` and the routes only with `web.enabled`, so a host never gets a handler or a route it did not enable; the route prefix is configurable (row 8) |
+| 23 | Owner answers 2026-12-14: `twig/extra-bundle`, `twig/string-extra`, `symfony/form` and `symfony/twig-bundle` stay in `require` (REQ-TWIG-004; the join page needs them); the settings marked env-only in [CONFIGURATION.md](CONFIGURATION.md) stay env-only (security and data-deleting settings fail closed and stay in the environment, house rule) | Recorded decisions |

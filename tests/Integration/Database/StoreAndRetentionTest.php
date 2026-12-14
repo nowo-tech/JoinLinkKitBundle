@@ -10,6 +10,7 @@ use DateTimeZone;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Doctrine\DBAL\Platforms\SQLitePlatform;
 use Nowo\JoinLinkKitBundle\Application\JoinLinkSettings;
+use Nowo\JoinLinkKitBundle\Bridge\Scheduler\PurgeJoinLinksHandler;
 use Nowo\JoinLinkKitBundle\Domain\Audit\JoinLinkAuditRecord;
 use Nowo\JoinLinkKitBundle\Domain\Event\JoinLinksPurgedEvent;
 use Nowo\JoinLinkKitBundle\Domain\Link\AcceptanceRecord;
@@ -20,8 +21,11 @@ use Nowo\JoinLinkKitBundle\Domain\Model\ActorRef;
 use Nowo\JoinLinkKitBundle\Domain\Model\JoinLinkId;
 use Nowo\JoinLinkKitBundle\Domain\Model\TokenHash;
 use Nowo\JoinLinkKitBundle\Infrastructure\Dbal\DbalSql;
+use Nowo\JoinLinkKitBundle\Tests\Fixtures\Application\RecordingLogger;
+use Nowo\JoinLinkKitBundle\Tests\Fixtures\Application\ScriptedStore;
 use Nowo\JoinLinkKitBundle\Tests\Support\TestDatabase;
 use PHPUnit\Framework\Attributes\Test;
+use RuntimeException;
 
 use function count;
 use function hash;
@@ -33,6 +37,32 @@ use function sprintf;
  */
 final class StoreAndRetentionTest extends DatabaseTestCase
 {
+    #[Test]
+    public function theScheduledPurgeRethrowsAFailureAndLogsNoSuccess(): void
+    {
+        // REQ-MSG-001 failure path: the handler lets the failure reach the worker (logged there, no failure transport:
+        // the purge is idempotent and the next tick picks up what is left); nothing was deleted, nothing reported.
+        $this->issue();
+        $store              = new ScriptedStore($this->store);
+        $store->purgeClosed = static function (): never {
+            throw new RuntimeException('database gone');
+        };
+        $logger  = new RecordingLogger();
+        $handler = new PurgeJoinLinksHandler($this->operations(store: $store), $logger);
+        try {
+            $handler();
+            self::fail('no failure');
+        } catch (RuntimeException $e) {
+            self::assertSame('database gone', $e->getMessage());
+        }
+        self::assertSame([], $logger->records);
+        self::assertSame(1, TestDatabase::int($this->connection->fetchOne('SELECT COUNT(*) FROM nowo_join_link')));
+
+        $store->purgeClosed = null;
+        $handler();
+        self::assertSame([['info', 'Join links purged.', ['links' => 0]]], $logger->records);
+    }
+
     #[Test]
     public function rowsThatFailTheValueObjectsAreSkipped(): void
     {

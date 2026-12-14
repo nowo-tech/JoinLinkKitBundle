@@ -17,5 +17,10 @@
         <field name="joinerRef" type="string" column="joiner_ref" length="190"/>
         <field name="outcome" type="string" column="outcome" length="16"/>
         <field name="acceptedAt" type="datetime_immutable" column="accepted_at"/>
+        <field name="state" type="string" column="state" length="16">
+            <options>
+                <option name="default">joined</option>
+            </options>
+        </field>
     </entity>
 </doctrine-mapping>

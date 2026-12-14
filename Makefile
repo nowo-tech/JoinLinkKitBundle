@@ -24,7 +24,7 @@ help:
 	@echo "Dependencies:"
 	@echo "  install       Install Composer dependencies"
 	@echo "Assets:"
-	@echo "  assets        No-op (no frontend assets in this bundle)"
+	@echo "  assets        No-op (the join page uses UiKit's assets)"
 	@echo "Tests:"
 	@echo "  test          Run PHPUnit tests (starts container if needed)"
 	@echo "  test-coverage Run tests with code coverage (starts container if needed)"
@@ -232,7 +232,7 @@ clean: ensure-up
 	$(COMPOSE) exec -T $(SERVICE_PHP) sh -c "rm -rf vendor .phpunit.cache coverage coverage.xml .php-cs-fixer.cache"
 
 assets:
-	@echo "No frontend assets in this bundle (0.1 has no UI; the 0.2 pages will use UiKit assets)."
+	@echo "No frontend assets of its own: the join page uses the UiKit scaffold and its assets."
 
 
 

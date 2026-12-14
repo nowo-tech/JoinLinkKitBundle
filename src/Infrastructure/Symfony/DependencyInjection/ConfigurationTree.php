@@ -281,6 +281,7 @@ final class ConfigurationTree
                     ->append(self::roles('manage_roles', [], 'Roles that may manage links of every type (deny by default: map ownership through a checker or the access_check event).'))
                     ->booleanNode('recheck_issuer')->info('Re-check canIssueByRef() of the issuer at preview and accept (Q-JL-7).')->defaultTrue()->end()
                     ->booleanNode('hide_forbidden_resources')->info('Answer a denied manage call as not found (ACCESS_001) rather than forbidden (ACCESS_002).')->defaultTrue()->end()
+                    ->booleanNode('redact_log_tokens')->info('Register a Monolog processor that replaces join tokens in every log record (needs monolog/monolog 3; opt out only when the logs never leave a trusted place).')->defaultTrue()->end()
                 ->end()
             ->end();
     }

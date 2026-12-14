@@ -44,6 +44,7 @@ join_link_kit:
         capacity: "Il n'y a plus de place."
         blocked: "Vous ne pouvez pas rejoindre."
         role_refused: "Le lien accorde un rôle qui n'est pas autorisé."
+        removed: "Vous êtes parti ou avez été retiré ; ce lien ne peut pas vous ajouter de nouveau."
         refused: "Cette adhésion n'est pas acceptée."
     flash:
         joined: "Vous avez rejoint."

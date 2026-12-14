@@ -7,6 +7,7 @@ namespace Nowo\JoinLinkKitBundle\Tests\Fixtures\Application;
 use Closure;
 use DateTimeImmutable;
 use Nowo\JoinLinkKitBundle\Domain\Link\AcceptanceRecord;
+use Nowo\JoinLinkKitBundle\Domain\Link\AcceptOutcome;
 use Nowo\JoinLinkKitBundle\Domain\Link\ActorExport;
 use Nowo\JoinLinkKitBundle\Domain\Link\JoinLinkSnapshot;
 use Nowo\JoinLinkKitBundle\Domain\Link\JoinLinkStatus;
@@ -30,6 +31,12 @@ final class ScriptedStore implements JoinLinkStoreInterface
 
     /** @var (Closure(TokenHash): ?StoredJoinLink)|null */
     public ?Closure $findByHash = null;
+
+    /** @var (Closure(AcceptanceRecord): bool)|null */
+    public ?Closure $addAcceptance = null;
+
+    /** @var (Closure(DateTimeImmutable, int): int)|null */
+    public ?Closure $purgeClosed = null;
 
     public function __construct(private readonly JoinLinkStoreInterface $inner)
     {
@@ -82,7 +89,7 @@ final class ScriptedStore implements JoinLinkStoreInterface
 
     public function addAcceptance(AcceptanceRecord $acceptance): bool
     {
-        return $this->inner->addAcceptance($acceptance);
+        return $this->addAcceptance instanceof Closure ? ($this->addAcceptance)($acceptance) : $this->inner->addAcceptance($acceptance);
     }
 
     public function findAcceptance(JoinLinkId $id, ActorRef $joiner): ?AcceptanceRecord
@@ -90,9 +97,19 @@ final class ScriptedStore implements JoinLinkStoreInterface
         return $this->inner->findAcceptance($id, $joiner);
     }
 
-    public function removeAcceptance(JoinLinkId $id, ActorRef $joiner): void
+    public function settleAcceptance(JoinLinkId $id, ActorRef $joiner, AcceptOutcome $outcome): bool
     {
-        $this->inner->removeAcceptance($id, $joiner);
+        return $this->inner->settleAcceptance($id, $joiner, $outcome);
+    }
+
+    public function removePendingAcceptance(JoinLinkId $id, ActorRef $joiner): bool
+    {
+        return $this->inner->removePendingAcceptance($id, $joiner);
+    }
+
+    public function openIssuedBy(ActorRef $actor, DateTimeImmutable $now): array
+    {
+        return $this->inner->openIssuedBy($actor, $now);
     }
 
     public function page(ResourceRef $resource, ?JoinLinkStatus $status, ?JoinLinkId $after, int $limit, DateTimeImmutable $now): LinkPage
@@ -102,7 +119,7 @@ final class ScriptedStore implements JoinLinkStoreInterface
 
     public function purgeClosed(DateTimeImmutable $before, int $limit): int
     {
-        return $this->inner->purgeClosed($before, $limit);
+        return $this->purgeClosed instanceof Closure ? ($this->purgeClosed)($before, $limit) : $this->inner->purgeClosed($before, $limit);
     }
 
     public function purgeResource(ResourceRef $resource, int $limit): int

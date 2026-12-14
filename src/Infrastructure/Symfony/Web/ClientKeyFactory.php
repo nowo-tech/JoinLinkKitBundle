@@ -14,6 +14,7 @@ use function inet_ntop;
 use function inet_pton;
 use function is_string;
 use function str_pad;
+use function str_starts_with;
 use function strlen;
 use function substr;
 
@@ -25,6 +26,9 @@ use const FILTER_VALIDATE_IP;
  */
 final readonly class ClientKeyFactory
 {
+    /** The first 12 bytes of an IPv4-mapped IPv6 address. */
+    private const MAPPED = "\0\0\0\0\0\0\0\0\0\0\xff\xff";
+
     /**
      * @param string $salt `rate_limit.ip_salt` (default `%kernel.secret%`)
      */
@@ -41,7 +45,7 @@ final readonly class ClientKeyFactory
     }
 
     /**
-     * The IPv4 address, the /64 of an IPv6 address, or `unknown`.
+     * The IPv4 address (also of an IPv4-mapped IPv6 address, `::ffff:a.b.c.d`), the /64 of an IPv6 address, or `unknown`.
      */
     private static function network(?string $ip): string
     {
@@ -49,12 +53,17 @@ final readonly class ClientKeyFactory
         if (!is_string($packed)) {
             return 'unknown';
         }
+        if (strlen($packed) === 16 && str_starts_with($packed, self::MAPPED)) {
+            $packed = substr($packed, 12);
+        }
         if (strlen($packed) === 16) {
             $network = inet_ntop(str_pad(substr($packed, 0, 8), 16, "\0"));
 
             return is_string($network) ? $network . '/64' : 'unknown';
         }
 
-        return $ip ?? 'unknown';
+        $address = inet_ntop($packed);
+
+        return is_string($address) ? $address : 'unknown';
     }
 }

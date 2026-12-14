@@ -1957,6 +1957,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *         manage_roles?: mixed, // Roles that may manage links of every type (deny by default: map ownership through a checker or the access_check event). // Default: []
  *         recheck_issuer?: bool|Param, // Re-check canIssueByRef() of the issuer at preview and accept (Q-JL-7). // Default: true
  *         hide_forbidden_resources?: bool|Param, // Answer a denied manage call as not found (ACCESS_001) rather than forbidden (ACCESS_002). // Default: true
+ *         redact_log_tokens?: bool|Param, // Register a Monolog processor that replaces join tokens in every log record (needs monolog/monolog 3; opt out only when the logs never leave a trusted place). // Default: true
  *     },
  * }
  * @psalm-type ConfigType = array{

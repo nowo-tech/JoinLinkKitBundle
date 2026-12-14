@@ -305,7 +305,7 @@ final readonly class JoinPageController
         $response = $this->message($e->committed ? 'conflict_committed' : 'conflict', $this->options->conflictStatus);
         $response->headers->set('X-Conflict-Code', $code->value);
         if ($code->retrySafe()) {
-            $response->headers->set('Retry-After', (string) ($e->retryAfterSeconds() ?? 1));
+            $response->headers->set('Retry-After', (string) max(1, $e->retryAfterSeconds() ?? 1));
         }
 
         return $response;

@@ -6,6 +6,7 @@ namespace Nowo\JoinLinkKitBundle\Domain\Port;
 
 use DateTimeImmutable;
 use Nowo\JoinLinkKitBundle\Domain\Link\AcceptanceRecord;
+use Nowo\JoinLinkKitBundle\Domain\Link\AcceptOutcome;
 use Nowo\JoinLinkKitBundle\Domain\Link\ActorExport;
 use Nowo\JoinLinkKitBundle\Domain\Link\JoinLinkSnapshot;
 use Nowo\JoinLinkKitBundle\Domain\Link\JoinLinkStatus;
@@ -80,9 +81,14 @@ interface JoinLinkStoreInterface
     public function findAcceptance(JoinLinkId $id, ActorRef $joiner): ?AcceptanceRecord;
 
     /**
-     * Deletes the acceptance of the joiner for the link (after-commit compensation).
+     * Confirms a pending acceptance (state `joined`, with the final outcome). Returns whether a pending row was changed.
      */
-    public function removeAcceptance(JoinLinkId $id, ActorRef $joiner): void;
+    public function settleAcceptance(JoinLinkId $id, ActorRef $joiner, AcceptOutcome $outcome): bool;
+
+    /**
+     * Deletes a pending acceptance of the joiner for the link (a refused grant). Returns whether a row was deleted.
+     */
+    public function removePendingAcceptance(JoinLinkId $id, ActorRef $joiner): bool;
 
     /**
      * One keyset page of the resource's links (newest first), optionally filtered by status at `$now`.
@@ -99,6 +105,13 @@ interface JoinLinkStoreInterface
      * Returns links deleted.
      */
     public function purgeResource(ResourceRef $resource, int $limit): int;
+
+    /**
+     * The links the actor issued that are not revoked and not expired at `$now` (GDPR forget revokes them first).
+     *
+     * @return list<JoinLinkSnapshot>
+     */
+    public function openIssuedBy(ActorRef $actor, DateTimeImmutable $now): array;
 
     /**
      * Deletes the acceptances of the actor and clears it as issuer / revoker. Returns rows touched.

@@ -21,6 +21,8 @@ use Nowo\JoinLinkKitBundle\Domain\Exception\JoinLinkNotFoundException;
 use Nowo\JoinLinkKitBundle\Domain\Exception\JoinLinkRevokedException;
 use Nowo\JoinLinkKitBundle\Domain\Exception\JoinRateLimitedException;
 use Nowo\JoinLinkKitBundle\Domain\Exception\JoinRefusedException;
+use Nowo\JoinLinkKitBundle\Domain\Link\AcceptanceRecord;
+use Nowo\JoinLinkKitBundle\Domain\Link\AcceptanceState;
 use Nowo\JoinLinkKitBundle\Domain\Link\AcceptOutcome;
 use Nowo\JoinLinkKitBundle\Domain\Link\GrantMode;
 use Nowo\JoinLinkKitBundle\Domain\Link\IssueRequest;
@@ -42,6 +44,7 @@ use Nowo\JoinLinkKitBundle\Domain\Port\JoinRateLimiterInterface;
 use Nowo\JoinLinkKitBundle\Tests\Fixtures\Application\ScriptedStore;
 use Nowo\JoinLinkKitBundle\Tests\Support\TestDatabase;
 use PHPUnit\Framework\Attributes\Test;
+use RuntimeException;
 use stdClass;
 
 use function str_contains;
@@ -263,13 +266,39 @@ final class JoinTest extends DatabaseTestCase
     }
 
     #[Test]
-    public function aForgottenIssuerKeepsItsLinksUsable(): void
+    public function forgettingTheIssuerRevokesItsOpenLinks(): void
     {
+        // QJA-M1 proof of concept: issue as alice, alice loses the right, forget alice, carol accepts => 410 revoked.
         $operations = $this->operations();
         $link       = $this->issue();
-        $operations->forgetActor(new ActorRef('alice'));
+        $other      = $this->issue(board: 'b2');
+        $this->connection->update('nowo_join_link', ['expires_at' => '2026-12-01 00:00:00'], ['id' => $other->link->id->value]);
         $this->checker->lost = ['alice'];
-        self::assertSame(AcceptOutcome::Joined, $operations->accept(self::user('carol'), self::presented($link))->outcome);
+        $operations->forgetActor(new ActorRef('alice'));
+        self::assertSame([JoinLinkIssuedEvent::class, JoinLinkIssuedEvent::class, JoinLinkRevokedEvent::class], $this->events->classes());
+        self::assertSame(JoinLinkAuditRecord::REVOKED, $this->audit->records[2]->action);
+        $stored = $this->store->find($link->link->id);
+        self::assertInstanceOf(JoinLinkSnapshot::class, $stored);
+        self::assertSame(RevokeReason::IssuerLostRight, $stored->revokeReason);
+        self::assertNull($stored->revokedBy);
+        self::assertNull($stored->issuedBy);
+        self::assertNull($this->store->find($other->link->id)?->revokedAt, 'an expired link is left alone');
+        $this->assertGone(JoinLinkRevokedException::class, 'revoked', static fn (): JoinResult => $operations->accept(self::user('carol'), self::presented($link)));
+        self::assertSame([], $this->members());
+    }
+
+    #[Test]
+    public function aLinkWithoutAnIssuerFailsClosedWhileTheRecheckIsOn(): void
+    {
+        $token = new JoinToken('jl1_' . str_repeat('n', 43));
+        $now   = $this->clock->now();
+        $this->store->insert(new JoinLinkSnapshot(new JoinLinkId('01936f2a-0000-7000-8000-000000000002'), self::boardRef(), new GrantRole('participant'), null, new TokenHint('nnnn'), null, $now, $now->modify('+1 day'), null), $token->hash());
+        $this->assertGone(JoinLinkRevokedException::class, 'revoked', fn (): JoinResult => $this->operations()->accept(self::user('carol'), PresentedToken::fromToken($token->reveal())));
+        self::assertSame(RevokeReason::IssuerLostRight, $this->store->find(new JoinLinkId('01936f2a-0000-7000-8000-000000000002'))?->revokeReason);
+
+        $open = new JoinToken('jl1_' . str_repeat('o', 43));
+        $this->store->insert(new JoinLinkSnapshot(new JoinLinkId('01936f2a-0000-7000-8000-000000000003'), self::boardRef(), new GrantRole('participant'), null, new TokenHint('oooo'), null, $now, $now->modify('+1 day'), null), $open->hash());
+        self::assertSame(AcceptOutcome::Joined, $this->operations(new JoinLinkSettings(recheckIssuer: false))->accept(self::user('carol'), PresentedToken::fromToken($open->reveal()))->outcome, 'recheck off');
     }
 
     #[Test]
@@ -327,10 +356,11 @@ final class JoinTest extends DatabaseTestCase
     }
 
     #[Test]
-    public function afterCommitGrantsOutsideTheUnitAndCompensates(): void
+    public function afterCommitGrantsOutsideTheUnitAndSettles(): void
     {
         $operations               = $this->operations(new JoinLinkSettings(grantMode: GrantMode::AfterCommit));
         $link                     = $this->issue(5);
+        $id                       = $link->link->id;
         $inside                   = null;
         $this->hooks->beforeGrant = function () use (&$inside): void {
             $inside = $this->connection->isTransactionActive();
@@ -338,37 +368,147 @@ final class JoinTest extends DatabaseTestCase
         self::assertSame(AcceptOutcome::Joined, $operations->accept(self::user('carol'), self::presented($link))->outcome);
         self::assertFalse($inside);
         self::assertSame(['carol'], $this->members());
+        self::assertSame(AcceptanceState::Joined, $this->store->findAcceptance($id, new ActorRef('carol'))?->state);
 
         self::assertSame(AcceptOutcome::AlreadyAccepted, $operations->accept(self::user('carol'), self::presented($link))->outcome);
         self::assertSame(1, $this->hooks->grants, 'a member replaying the accept is not granted again');
-        $this->connection->delete('host_board_member', ['actor' => 'carol']);
-        self::assertSame(AcceptOutcome::AlreadyAccepted, $operations->accept(self::user('carol'), self::presented($link))->outcome);
-        self::assertSame(2, $this->hooks->grants, 'at-least-once: a lost grant runs again');
-        self::assertSame(['carol'], $this->members());
+
+        // A lost grant (the process died after the claim): the acceptance stays pending and a replay grants it.
+        $this->hooks->beforeGrant = static function (): never {
+            throw new RuntimeException('lost');
+        };
+        try {
+            $operations->accept(self::user('dave'), self::presented($link));
+            self::fail('granted');
+        } catch (RuntimeException) {
+        }
+        self::assertSame(AcceptanceState::PendingGrant, $this->store->findAcceptance($id, new ActorRef('dave'))?->state);
+        self::assertSame(2, $this->uses($id->value));
+        $this->hooks->beforeGrant = null;
+        self::assertSame(AcceptOutcome::Joined, $operations->accept(self::user('dave'), self::presented($link))->outcome);
+        self::assertSame(AcceptanceState::Joined, $this->store->findAcceptance($id, new ActorRef('dave'))?->state);
+        self::assertSame(2, $this->uses($id->value), 'the replay holds the use counted at the claim');
+        self::assertSame(['carol', 'dave'], $this->members());
+
+        // A pending acceptance whose grant did reach the host: the replay only settles it.
+        $this->hooks->beforeGrant = function (): never {
+            $this->connection->insert('host_board_member', ['board_id' => 'b1', 'actor' => 'frank', 'role' => 'participant']);
+
+            throw new RuntimeException('lost after the grant');
+        };
+        try {
+            $operations->accept(self::user('frank'), self::presented($link));
+            self::fail('granted');
+        } catch (RuntimeException) {
+        }
+        $this->hooks->beforeGrant = null;
+        $grants                   = $this->hooks->grants;
+        self::assertSame(AcceptOutcome::AlreadyAccepted, $operations->accept(self::user('frank'), self::presented($link))->outcome);
+        self::assertSame($grants, $this->hooks->grants);
+        self::assertSame(AcceptanceState::Joined, $this->store->findAcceptance($id, new ActorRef('frank'))?->state);
+        self::assertSame(3, $this->uses($id->value));
 
         $this->hooks->refuse = JoinRefusedException::BLOCKED;
+        try {
+            $operations->accept(self::user('erin'), self::presented($link));
+            self::fail('accepted');
+        } catch (JoinRefusedException) {
+        }
+        self::assertSame(3, $this->uses($id->value), 'the use was given back');
+        self::assertNull($this->store->findAcceptance($id, new ActorRef('erin')));
+
+        $this->hooks->refuse             = null;
+        $this->hooks->forceAlreadyMember = true;
+        self::assertSame(AcceptOutcome::AlreadyMember, $operations->accept(self::user('gina'), self::presented($link))->outcome);
+        self::assertSame(3, $this->uses($id->value));
+        $gina = $this->store->findAcceptance($id, new ActorRef('gina'));
+        self::assertInstanceOf(AcceptanceRecord::class, $gina);
+        self::assertSame(AcceptOutcome::AlreadyMember, $gina->outcome);
+        self::assertSame(AcceptanceState::Joined, $gina->state);
+    }
+
+    #[Test]
+    public function aRemovedMemberIsRefusedInBothGrantModes(): void
+    {
+        foreach ([GrantMode::InTransaction, GrantMode::AfterCommit] as $mode) {
+            $this->connection->delete('host_board_member', ['actor' => 'carol']);
+            $operations = $this->operations(new JoinLinkSettings(grantMode: $mode));
+            $link       = $this->issue(5, operations: $operations);
+            self::assertSame(AcceptOutcome::Joined, $operations->accept(self::user('carol'), self::presented($link))->outcome);
+            $this->connection->delete('host_board_member', ['actor' => 'carol']);
+            $grants = $this->hooks->grants;
+            try {
+                $operations->accept(self::user('carol'), self::presented($link));
+                self::fail('accepted');
+            } catch (JoinRefusedException $e) {
+                self::assertSame(JoinRefusedException::REMOVED, $e->reason, $mode->value);
+            }
+            self::assertSame($grants, $this->hooks->grants, 'no grant for a removed member');
+            self::assertSame(1, $this->uses($link->link->id->value));
+            self::assertSame([], $this->members());
+        }
+    }
+
+    #[Test]
+    public function aPendingAcceptanceKeepsItsUseUnderTheCap(): void
+    {
+        $afterCommit              = $this->operations(new JoinLinkSettings(grantMode: GrantMode::AfterCommit));
+        $link                     = $this->issue(1, operations: $afterCommit);
+        $this->hooks->beforeGrant = static function (): never {
+            throw new RuntimeException('lost');
+        };
+        try {
+            $afterCommit->accept(self::user('carol'), self::presented($link));
+            self::fail('granted');
+        } catch (RuntimeException) {
+        }
+        $this->hooks->beforeGrant = null;
+        $this->assertGone(JoinLinkExhaustedException::class, 'used_up', fn (): JoinResult => $this->operations()->accept(self::user('dave'), self::presented($link)));
+        self::assertSame(AcceptOutcome::Joined, $this->operations()->accept(self::user('carol'), self::presented($link))->outcome, 'a pending acceptance left by after_commit is granted inside the unit');
+        self::assertSame(AcceptanceState::Joined, $this->store->findAcceptance($link->link->id, new ActorRef('carol'))?->state);
+        self::assertSame(1, $this->uses($link->link->id->value));
+        self::assertSame(['carol'], $this->members());
+    }
+
+    #[Test]
+    public function aSettledRowIsNeverSettledTwice(): void
+    {
+        $operations               = $this->operations(new JoinLinkSettings(grantMode: GrantMode::AfterCommit));
+        $link                     = $this->issue(5);
+        $id                       = $link->link->id;
+        $this->hooks->beforeGrant = function () use ($id): void {
+            // A concurrent replay settled the row first.
+            $this->store->settleAcceptance($id, new ActorRef('carol'), AcceptOutcome::Joined);
+        };
+        $this->hooks->forceAlreadyMember = true;
+        self::assertSame(AcceptOutcome::AlreadyAccepted, $operations->accept(self::user('carol'), self::presented($link))->outcome);
+        self::assertSame(1, $this->uses($id->value), 'the use is not given back twice');
+
+        $this->hooks->forceAlreadyMember = false;
+        $this->hooks->refuse             = JoinRefusedException::BLOCKED;
+        $this->hooks->beforeGrant        = function () use ($id): void {
+            $this->store->removePendingAcceptance($id, new ActorRef('dave'));
+        };
         try {
             $operations->accept(self::user('dave'), self::presented($link));
             self::fail('accepted');
         } catch (JoinRefusedException) {
         }
-        self::assertSame(1, $this->uses($link->link->id->value), 'the use was given back');
-        self::assertNull($this->store->findAcceptance($link->link->id, new ActorRef('dave')));
-        $this->connection->delete('host_board_member', ['actor' => 'carol']);
-        try {
-            $operations->accept(self::user('carol'), self::presented($link));
-            self::fail('accepted');
-        } catch (JoinRefusedException) {
-        }
-        self::assertNotNull($this->store->findAcceptance($link->link->id, new ActorRef('carol')), 'an earlier acceptance stays');
-        self::assertSame(1, $this->uses($link->link->id->value));
+        self::assertSame(2, $this->uses($id->value), 'nothing given back for a row another unit removed');
+    }
 
-        $this->hooks->refuse             = null;
-        $this->hooks->forceAlreadyMember = true;
-        self::assertSame(AcceptOutcome::AlreadyMember, $operations->accept(self::user('erin'), self::presented($link))->outcome);
-        self::assertSame(1, $this->uses($link->link->id->value));
-        self::assertSame(AcceptOutcome::AlreadyMember, $this->store->findAcceptance($link->link->id, new ActorRef('erin'))?->outcome);
-        self::assertSame(AcceptOutcome::AlreadyAccepted, $operations->accept(self::user('carol'), self::presented($link))->outcome, 'a lost grant found a member');
+    #[Test]
+    public function anAcceptanceRecordedInBetweenIsNeitherCountedNorGranted(): void
+    {
+        $link                 = $this->issue(5);
+        $store                = new ScriptedStore($this->store);
+        $store->addAcceptance = static fn (): bool => false;
+        $operations           = $this->operations(store: $store);
+        self::assertSame(AcceptOutcome::AlreadyAccepted, $operations->accept(self::user('carol'), self::presented($link))->outcome);
+        self::assertSame(0, $this->uses($link->link->id->value));
+        self::assertSame(0, $this->hooks->grants);
+        $this->connection->insert('host_board_member', ['board_id' => 'b1', 'actor' => 'erin', 'role' => 'participant']);
+        self::assertSame(AcceptOutcome::AlreadyAccepted, $operations->accept(self::user('erin'), self::presented($link))->outcome);
     }
 
     #[Test]

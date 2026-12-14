@@ -7,6 +7,7 @@ namespace Nowo\JoinLinkKitBundle\Tests\Integration\DependencyInjection;
 use Nowo\JoinLinkKitBundle\Application\JoinLinkSettings;
 use Nowo\JoinLinkKitBundle\Bridge\AuditKit\AuditKitJoinLinkAuditSink;
 use Nowo\JoinLinkKitBundle\Bridge\AuthKit\AuthKitRegistrationAvailability;
+use Nowo\JoinLinkKitBundle\Bridge\Monolog\RedactJoinTokensProcessor;
 use Nowo\JoinLinkKitBundle\Bridge\Scheduler\JoinLinkPurgeSchedule;
 use Nowo\JoinLinkKitBundle\Domain\Link\GrantMode;
 use Nowo\JoinLinkKitBundle\Domain\Model\ResourceType;
@@ -21,6 +22,7 @@ use Nowo\JoinLinkKitBundle\Infrastructure\Symfony\DependencyInjection\Requiremen
 use Nowo\JoinLinkKitBundle\Infrastructure\Symfony\Security\AllowAllJoinLinkAccessChecker;
 use Nowo\JoinLinkKitBundle\Infrastructure\Symfony\Security\ConfigurableJoinLinkAccessChecker;
 use Nowo\JoinLinkKitBundle\Infrastructure\Symfony\Security\OpenRegistrationAvailability;
+use Nowo\JoinLinkKitBundle\Tests\Fixtures\Application\TaggedProcessors;
 use Nowo\JoinLinkKitBundle\Tests\Integration\Kernel\KernelTestCase;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -70,6 +72,18 @@ final class ConfigurationTest extends KernelTestCase
         self::assertInstanceOf(AuthKitRegistrationAvailability::class, $availability);
         self::assertTrue($availability->canSelfRegister());
         self::assertTrue($this->container()->has(JoinLinkPurgeSchedule::class));
+    }
+
+    #[Test]
+    public function theLogRedactionIsOnByDefaultAndCanBeTurnedOff(): void
+    {
+        $this->boot();
+        $processors = [...$this->service('test.monolog_processors', TaggedProcessors::class)->processors];
+        self::assertCount(1, $processors);
+        self::assertInstanceOf(RedactJoinTokensProcessor::class, $processors[0]);
+
+        $this->boot(['security' => ['redact_log_tokens' => false]]);
+        self::assertSame([], [...$this->service('test.monolog_processors', TaggedProcessors::class)->processors]);
     }
 
     #[Test]

@@ -44,6 +44,7 @@ join_link_kit:
         capacity: "Er is geen plaats meer."
         blocked: "Je kunt hier niet aan deelnemen."
         role_refused: "De link geeft een rol die niet is toegestaan."
+        removed: "Je bent vertrokken of verwijderd; deze link kan je niet opnieuw toevoegen."
         refused: "Deze deelname wordt niet geaccepteerd."
     flash:
         joined: "Je doet nu mee."

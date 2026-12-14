@@ -91,7 +91,7 @@ deptrac:
     - name: BridgedPackages
       collectors:
         - type: classLike
-          value: '^Nowo\\AuditKitBundle\\'
+          value: '^(Nowo\\AuditKitBundle|Monolog)\\'
   ruleset:
     Domain:
       - Psr

@@ -71,6 +71,7 @@
         "deptrac/deptrac": "^4.7.2",
         "friendsofphp/php-cs-fixer": "^3.95",
         "igor-php/igor-php": "^0.11",
+        "monolog/monolog": "^3.9",
         "nowo-tech/audit-kit-bundle": "^2.1",
         "nowo-tech/form-kit-bundle": "^2.25.1",
         "nowo-tech/phpstan-frankenphp": "^1.4",
@@ -103,7 +104,11 @@
         "nowo-tech/audit-kit-bundle": "Audit sink bridge (audit.auditkit): issue, rotate, revoke, accept and purge in the action log",
         "nowo-tech/auth-kit-bundle": "Sign in / Create account buttons of the join page and the invite_only registration rule",
         "symfony/scheduler": "Scheduled purge of closed links (scheduler.enabled), with symfony/messenger",
-        "phpunit/phpunit": "Nowo\\JoinLinkKitBundle\\Testing\\JoinResourceProviderContractTestCase for your providers' tests"
+        "phpunit/phpunit": "Nowo\\JoinLinkKitBundle\\Testing\\JoinResourceProviderContractTestCase for your providers' tests",
+        "symfony/monolog-bundle": "Join tokens redacted from every log record (security.redact_log_tokens, on by default; Monolog 3)"
+    },
+    "conflict": {
+        "monolog/monolog": "<3.0"
     },
     "autoload": {
         "psr-4": {
@@ -170,8 +175,6 @@
         "rector": "rector process",
         "rector-dry": "rector process --dry-run --no-progress-bar",
         "phpstan": "phpstan analyse --memory-limit=1G",
-        "update": "composer update --no-interaction",
-        "validate": "composer validate --strict",
         "qa": [
             "@cs-check",
             "@test"
@@ -192,8 +195,6 @@
         "rector": "Apply Rector refactoring",
         "rector-dry": "Run Rector in dry-run mode",
         "phpstan": "Run PHPStan static analysis",
-        "update": "Update composer.lock (composer update)",
-        "validate": "Validate composer.json (composer validate --strict)",
         "qa": "Run all quality assurance checks",
         "igor": "Run Igor FrankenPHP worker-state audit (REQ-CS-008)",
         "deptrac": "Check the layer dependencies of src/ with Deptrac; fail on violations, uncovered dependencies and unassigned classes (REQ-ARCH-002)"

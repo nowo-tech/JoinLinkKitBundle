@@ -33,7 +33,11 @@ final readonly class PresentedToken
     }
 
     /**
-     * From a hash kept in the session.
+     * From a hash kept in the session by the bundle's join pages. Never build it from request data (a query, a body, a
+     * header or a cookie): a caller who could choose the hash would skip the token syntax check and the miss limiter.
+     * Use {@see fromToken()} for anything a visitor sends.
+     *
+     * @internal the join pages' session entry only; not covered by the backward-compatibility promise
      */
     public static function fromHash(TokenHash $hash): self
     {

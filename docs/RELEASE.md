@@ -9,9 +9,9 @@
 
 ## Version plan
 
-Contract Q-SK-1: **0.1.0** core + console + contract test kit + demo, **0.2.0** import / export pages (UiKit +
-FormKit) and the Messenger apply, **1.0.0** after `bundle-req-audit` at 100 % and REQ-SEC-004. Both 0.x tags wait
-for an **immediate** security audit (an import is a write path with permissions and secrets). The package
+Contract Q-JL-1 (section 18): **0.1.0** core + PHP operations + public join pages + purge + contract test kit +
+demo, **0.2.0** manage UI + JSON API v1, **1.0.0** after `bundle-req-audit` at 100 % and REQ-SEC-004. Both 0.x tags
+wait for an **immediate** security audit (bearer secrets and a grant path). The package
 `nowo-tech/join-link-kit-bundle` is already registered on Packagist by the owner; nothing to do there before the tag.
 
 ## Before each 0.x tag and 1.0.0

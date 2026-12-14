@@ -206,7 +206,7 @@ find src -type f | wc -l
 
 The **Total production sources** row in `code-inventory.md` must match this count.
 
-In **JoinLinkKitBundle**, the baseline inventory covers **128/128** files under `src/` (114 PHP classes, interfaces and enums, three Doctrine XML mappings, one Twig template and ten translation catalogues) — see [`specs/001-baseline/code-inventory.md`](../specs/001-baseline/code-inventory.md).
+In **JoinLinkKitBundle**, the baseline inventory covers **130/130** files under `src/` (116 PHP classes, interfaces and enums, three Doctrine XML mappings, one Twig template and ten translation catalogues) — see [`specs/001-baseline/code-inventory.md`](../specs/001-baseline/code-inventory.md).
 
 ---
 

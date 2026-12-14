@@ -25,6 +25,7 @@ use Nowo\JoinLinkKitBundle\Domain\Exception\JoinRateLimitedException;
 use Nowo\JoinLinkKitBundle\Domain\Exception\JoinRefusedException;
 use Nowo\JoinLinkKitBundle\Domain\Exception\TooManyOpenLinksException;
 use Nowo\JoinLinkKitBundle\Domain\Link\AcceptanceRecord;
+use Nowo\JoinLinkKitBundle\Domain\Link\AcceptanceState;
 use Nowo\JoinLinkKitBundle\Domain\Link\AcceptOutcome;
 use Nowo\JoinLinkKitBundle\Domain\Link\ActorExport;
 use Nowo\JoinLinkKitBundle\Domain\Link\GrantMode;
@@ -207,7 +208,7 @@ final readonly class JoinLinkOperations
     }
 
     /**
-     * Revokes a link at once (P-02); idempotent (an already revoked link is not an error).
+     * Revokes a link at once; idempotent (an already revoked link is not an error).
      *
      * @param ResourceRef|null $resource the resource of the route; the link must belong to it (IDOR guard)
      *
@@ -323,12 +324,7 @@ final readonly class JoinLinkOperations
 
                 throw new JoinLinkRevokedException();
             }
-            $outcome = match (true) {
-                // A replay by someone this link already let in (and still a member): nothing to write.
-                $provider->isMember($link->resource, $joiner) && $this->store->findAcceptance($link->id, $joiner) instanceof AcceptanceRecord => AcceptOutcome::AlreadyAccepted,
-                $provider->isMember($link->resource, $joiner)                                                                                 => $this->recordMember($link, $joiner),
-                default                                                                                                                       => $this->join($link, $joiner, $provider),
-            };
+            $outcome = $this->join($link, $joiner, $provider);
         } catch (JoinLinkGoneException|JoinRefusedException $e) {
             $this->refused($link, $joiner, $e);
 
@@ -342,7 +338,7 @@ final readonly class JoinLinkOperations
     }
 
     /**
-     * Deletes every link of a resource with its acceptances (host call, no user: Quedamos Q-08 purge, a deleted group).
+     * Deletes every link of a resource with its acceptances (host call, no user: a deleted group or event).
      * Runs in batches; returns the links deleted.
      *
      * @throws ConcurrencyConflict
@@ -393,16 +389,31 @@ final readonly class JoinLinkOperations
     }
 
     /**
-     * GDPR erasure (contract section 14): deletes the actor's acceptances and clears it as issuer and revoker.
-     * Returns the rows touched.
+     * GDPR erasure (contract section 14): in one unit, revokes every open link the actor issued (`issuer_lost_right`, no
+     * revoker: a forgotten issuer can no longer vouch for them), then deletes the actor's acceptances and clears it as
+     * issuer and revoker. The revoked events follow the commit. Returns the rows touched by the erasure.
      *
      * @throws ConcurrencyConflict
      */
     public function forgetActor(ActorRef $actor): int
     {
-        /** @var int $rows */
+        /** @var array{int, list<JoinLinkSnapshot>} $forgot */
         // @igor-ignore - the write runner calls the closure inside one write unit and keeps nothing.
-        $rows = $this->writer->write(fn (): int => $this->store->forgetActor($actor));
+        $forgot = $this->writer->write(function () use ($actor): array {
+            $now     = $this->now();
+            $revoked = [];
+            foreach ($this->store->openIssuedBy($actor, $now) as $link) {
+                if ($this->store->revoke($link->id, null, RevokeReason::IssuerLostRight, $now)) {
+                    $revoked[] = $link;
+                }
+            }
+
+            return [$this->store->forgetActor($actor), $revoked];
+        });
+        [$rows, $revoked] = $forgot;
+        foreach ($revoked as $link) {
+            $this->revoked($link, RevokeReason::IssuerLostRight, null);
+        }
 
         return $rows;
     }
@@ -481,11 +492,16 @@ final readonly class JoinLinkOperations
     }
 
     /**
-     * F6 / Q-JL-7: whether the issuer may still invite (true when the re-check is off or the issuer was forgotten).
+     * F6 / Q-JL-7: whether the issuer may still invite (true when the re-check is off). Fails closed: a link without an
+     * issuer (forgotten) may not invite while the re-check is on.
      */
     private function issuerMayInvite(JoinLinkSnapshot $link): bool
     {
-        return !$this->settings->recheckIssuer || !$link->issuedBy instanceof ActorRef || $this->gate->canIssueByRef($link->issuedBy, $link->resource);
+        if (!$this->settings->recheckIssuer) {
+            return true;
+        }
+
+        return $link->issuedBy instanceof ActorRef && $this->gate->canIssueByRef($link->issuedBy, $link->resource);
     }
 
     /**
@@ -504,111 +520,118 @@ final readonly class JoinLinkOperations
     }
 
     /**
-     * An existing member: the acceptance is recorded once, no use is consumed.
-     *
-     * @throws ConcurrencyConflict
-     */
-    private function recordMember(JoinLinkSnapshot $link, ActorRef $joiner): AcceptOutcome
-    {
-        /** @var AcceptOutcome $outcome */
-        // @igor-ignore - the write runner calls the closure inside one write unit and keeps nothing.
-        $outcome = $this->writer->write(function () use ($link, $joiner): AcceptOutcome {
-            // @igor-ignore - a database write through the store; the store keeps no state.
-            $this->store->addAcceptance(new AcceptanceRecord($this->ids->acceptanceId(), $link->id, $joiner, AcceptOutcome::AlreadyMember, $this->now()));
-
-            return AcceptOutcome::AlreadyMember;
-        });
-
-        return $outcome;
-    }
-
-    /**
-     * Claims a use and grants the membership: one unit (`in_transaction`), or claim then grant with compensation
-     * (`after_commit`, at-least-once: `grant()` is called again on a replayed accept). The claim also throws the gone and
-     * not-found exceptions from inside the unit.
+     * Claims a use and grants the membership: one unit (`in_transaction`), or claim then grant then settle
+     * (`after_commit`, at-least-once: only a `pending_grant` acceptance is granted again on a replay). The claim also
+     * throws the gone, not-found and refused exceptions from inside the unit.
      *
      * @throws ConcurrencyConflict|JoinRefusedException
      */
     private function join(JoinLinkSnapshot $link, ActorRef $joiner, JoinResourceProviderInterface $provider): AcceptOutcome
     {
         $inTransaction = $this->settings->grantMode === GrantMode::InTransaction;
-        /** @var array{AcceptOutcome, JoinLinkSnapshot} $claim */
+        /** @var array{AcceptOutcome, JoinLinkSnapshot, bool} $claim */
 
         // @igor-ignore - the write runner calls the closure inside one write unit and keeps nothing.
-        $claim              = $this->writer->write(fn (): array => $this->claim($link->id, $joiner, $inTransaction ? $provider : null));
-        [$outcome, $locked] = $claim;
-        if ($inTransaction || $outcome === AcceptOutcome::AlreadyMember) {
+        $claim                      = $this->writer->write(fn (): array => $this->claim($link->id, $joiner, $provider, $inTransaction));
+        [$outcome, $locked, $grant] = $claim;
+        if (!$grant) {
             return $outcome;
         }
 
         try {
             $granted = $provider->grant($locked->resource, $joiner, $locked->role, $locked);
         } catch (JoinRefusedException $e) {
-            if ($outcome === AcceptOutcome::Joined) {
-                $this->compensate($locked->id, $joiner, false);
-            }
+            // @igor-ignore - the write runner calls the closure inside one write unit and keeps nothing.
+            $this->writer->write(fn (): AcceptOutcome => $this->settle($locked->id, $joiner, null));
 
             throw $e;
         }
-        if ($granted === JoinGrantResult::AlreadyMember && $outcome === AcceptOutcome::Joined) {
-            $this->compensate($locked->id, $joiner, true);
+        /** @var AcceptOutcome $settled */
 
-            return AcceptOutcome::AlreadyMember;
-        }
+        // @igor-ignore - the write runner calls the closure inside one write unit and keeps nothing.
+        $settled = $this->writer->write(fn (): AcceptOutcome => $this->settle($locked->id, $joiner, $granted));
 
-        return $outcome;
+        return $settled;
     }
 
     /**
-     * Inside the unit (REQ-RUNTIME-003): lock the link row, re-check it, refuse a replay by the same joiner, check the
-     * cap, grant (when given a provider), record the acceptance and count the use.
+     * Inside the unit (REQ-RUNTIME-003): lock the link row and re-check it, then by the joiner's acceptance:
+     *  - none: a member records `already_member` (no use); anyone else passes the cap, the acceptance is inserted
+     *    `pending_grant` and the use counted, then the grant runs here (`in_transaction`) or after the commit;
+     *  - `joined`: a member gets `already_accepted`; a joiner no longer a member is refused (`removed`);
+     *  - `pending_grant` (a lost after-commit grant): a member settles it; anyone else is granted again (the use is already
+     *    counted).
+     * Returns the outcome, the locked link and whether the grant still has to run after the commit.
      *
      * @throws JoinLinkGoneException|JoinLinkNotFoundException|JoinRefusedException
      *
-     * @return array{AcceptOutcome, JoinLinkSnapshot}
+     * @return array{AcceptOutcome, JoinLinkSnapshot, bool}
      */
-    private function claim(JoinLinkId $id, ActorRef $joiner, ?JoinResourceProviderInterface $provider): array
+    private function claim(JoinLinkId $id, ActorRef $joiner, JoinResourceProviderInterface $provider, bool $inTransaction): array
     {
         $now    = $this->now();
         $locked = ($this->store->lock($id) ?? throw new JoinLinkNotFoundException())->link;
         $this->assertUsable($locked, $now);
-        if ($this->store->findAcceptance($id, $joiner) instanceof AcceptanceRecord) {
-            return [AcceptOutcome::AlreadyAccepted, $locked];
-        }
-        if ($locked->isExhausted()) {
-            throw new JoinLinkExhaustedException();
-        }
-        if ($provider instanceof JoinResourceProviderInterface && $provider->grant($locked->resource, $joiner, $locked->role, $locked) === JoinGrantResult::AlreadyMember) {
+        $existing = $this->store->findAcceptance($id, $joiner);
+        $member   = $provider->isMember($locked->resource, $joiner);
+        if ($existing instanceof AcceptanceRecord) {
+            if ($existing->state === AcceptanceState::Joined) {
+                return $member ? [AcceptOutcome::AlreadyAccepted, $locked, false] : throw new JoinRefusedException(JoinRefusedException::REMOVED);
+            }
+            if ($member) {
+                // @igor-ignore - a database write through the store; the store keeps no state.
+                $this->store->settleAcceptance($id, $joiner, AcceptOutcome::Joined);
+
+                return [AcceptOutcome::AlreadyAccepted, $locked, false];
+            }
+        } elseif ($member) {
             // @igor-ignore - a database write through the store; the store keeps no state.
-            $this->store->addAcceptance(new AcceptanceRecord($this->ids->acceptanceId(), $id, $joiner, AcceptOutcome::AlreadyMember, $now));
+            $added = $this->store->addAcceptance(new AcceptanceRecord($this->ids->acceptanceId(), $id, $joiner, AcceptOutcome::AlreadyMember, $now));
 
-            return [AcceptOutcome::AlreadyMember, $locked];
+            return [$added ? AcceptOutcome::AlreadyMember : AcceptOutcome::AlreadyAccepted, $locked, false];
+        } else {
+            if ($locked->isExhausted()) {
+                throw new JoinLinkExhaustedException();
+            }
+            // @igor-ignore - a database write through the store; the store keeps no state.
+            if (!$this->store->addAcceptance(new AcceptanceRecord($this->ids->acceptanceId(), $id, $joiner, AcceptOutcome::Joined, $now, AcceptanceState::PendingGrant))) {
+                // Recorded by another unit in between: no second use and no second grant.
+                return [AcceptOutcome::AlreadyAccepted, $locked, false];
+            }
+            $this->store->incrementUses($id);
         }
-        // @igor-ignore - a database write through the store; the store keeps no state.
-        $this->store->addAcceptance(new AcceptanceRecord($this->ids->acceptanceId(), $id, $joiner, AcceptOutcome::Joined, $now));
-        $this->store->incrementUses($id);
+        if (!$inTransaction) {
+            return [AcceptOutcome::Joined, $locked, true];
+        }
 
-        return [AcceptOutcome::Joined, $locked];
+        return [$this->settle($id, $joiner, $provider->grant($locked->resource, $joiner, $locked->role, $locked)), $locked, false];
     }
 
     /**
-     * After-commit compensation: gives the use back and removes the acceptance (or records it as AlreadyMember).
+     * Settles a pending acceptance once the host answered: `joined` (granted), `already_member` (the use is given back)
+     * or removed (refused, `null`: the use is given back). Acts only on a row still pending, so a concurrent replay never
+     * gives a use back twice; returns `already_accepted` when the row was settled already.
      *
      * @throws ConcurrencyConflict
      */
-    private function compensate(JoinLinkId $id, ActorRef $joiner, bool $keepAsMember): void
+    private function settle(JoinLinkId $id, ActorRef $joiner, ?JoinGrantResult $granted): AcceptOutcome
     {
-        // @igor-ignore - the write runner calls the closure inside one write unit and keeps nothing.
-        $this->writer->write(function () use ($id, $joiner, $keepAsMember): void {
-            $this->store->lock($id);
-            // @igor-ignore - a database write through the store; the store keeps no state.
-            $this->store->removeAcceptance($id, $joiner);
+        $this->store->lock($id);
+        $outcome = match ($granted) {
+            JoinGrantResult::Granted       => AcceptOutcome::Joined,
+            JoinGrantResult::AlreadyMember => AcceptOutcome::AlreadyMember,
+            null                           => null,
+        };
+        // @igor-ignore - a database write through the store; the store keeps no state.
+        $changed = $outcome instanceof AcceptOutcome ? $this->store->settleAcceptance($id, $joiner, $outcome) : $this->store->removePendingAcceptance($id, $joiner);
+        if (!$changed) {
+            return AcceptOutcome::AlreadyAccepted;
+        }
+        if ($outcome !== AcceptOutcome::Joined) {
             $this->store->decrementUses($id);
-            if ($keepAsMember) {
-                // @igor-ignore - a database write through the store; the store keeps no state.
-                $this->store->addAcceptance(new AcceptanceRecord($this->ids->acceptanceId(), $id, $joiner, AcceptOutcome::AlreadyMember, $this->now()));
-            }
-        });
+        }
+
+        return $outcome ?? AcceptOutcome::AlreadyAccepted;
     }
 
     /**

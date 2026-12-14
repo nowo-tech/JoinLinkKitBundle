@@ -15,6 +15,7 @@ final readonly class AcceptanceRecord
 {
     /**
      * @param AcceptOutcome $outcome Joined or AlreadyMember (never AlreadyAccepted: that is an answer, not a row)
+     * @param AcceptanceState $state PendingGrant until the host grant is confirmed
      */
     public function __construct(
         public string $id,
@@ -22,6 +23,7 @@ final readonly class AcceptanceRecord
         public ActorRef $joiner,
         public AcceptOutcome $outcome,
         public DateTimeImmutable $acceptedAt,
+        public AcceptanceState $state = AcceptanceState::Joined,
     ) {
     }
 }

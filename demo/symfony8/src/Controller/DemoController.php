@@ -20,6 +20,7 @@ use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Form\FormInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\EventListener\AbstractSessionListener;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Core\User\UserInterface;
@@ -54,7 +55,16 @@ final class DemoController extends AbstractController
     }
 
     #[Route('/boards/{id}', name: 'demo_board', requirements: ['id' => '[a-z0-9-]{1,32}'], methods: ['GET'])]
-    public function board(Request $request, string $id): Response
+    public function board(string $id): Response
+    {
+        return $this->boardPage($id, null);
+    }
+
+    /**
+     * The board page; after an issue or a rotate it carries the new link once, in the POST response itself (no-store:
+     * never in the session, a cache or the history).
+     */
+    private function boardPage(string $id, ?string $newUrl): Response
     {
         $user  = $this->user();
         $board = $this->boards->find($id) ?? throw new NotFoundHttpException();
@@ -63,7 +73,6 @@ final class DemoController extends AbstractController
         }
         $owner   = $board['owner'] === $user->getUserIdentifier();
         $links   = $owner ? $this->links->list($user, ResourceRef::of('board', $id), JoinLinkStatus::Active)->items : [];
-        $url     = $request->getSession()->getFlashBag()->get('demo_link_url')[0] ?? null;
         $actions = [];
         foreach ($links as $link) {
             foreach (['rotate', 'revoke'] as $action) {
@@ -71,15 +80,22 @@ final class DemoController extends AbstractController
             }
         }
 
-        return $this->render('demo/board.html.twig', [
+        $response = $this->render('demo/board.html.twig', [
             'board'   => $board,
             'members' => $this->boards->members($id),
             'owner'   => $owner,
             'links'   => $links,
             'issue'   => $owner ? $this->issueForm($id)->createView() : null,
             'actions' => $actions,
-            'new_url' => is_string($url) ? $url : null,
+            'new_url' => $newUrl,
         ]);
+        if ($newUrl !== null) {
+            $response->headers->set(AbstractSessionListener::NO_AUTO_CACHE_CONTROL_HEADER, 'true');
+            $response->headers->set('Cache-Control', 'no-store, private');
+            $response->headers->set('Referrer-Policy', 'no-referrer');
+        }
+
+        return $response;
     }
 
     #[Route('/boards/{id}/links', name: 'demo_board_issue', requirements: ['id' => '[a-z0-9-]{1,32}'], methods: ['POST'])]
@@ -89,8 +105,9 @@ final class DemoController extends AbstractController
         $this->submitted($this->issueForm($id), $request);
         try {
             $issued = $this->links->issue($user, new IssueRequest(ResourceRef::of('board', $id), label: new LinkLabel('Group chat')));
-            // Shown once on the next page (the bundle stores only a hash of the token).
-            $this->addFlash('demo_link_url', (string) $issued->url);
+
+            // Shown once, in this response (the bundle stores only a hash of the token).
+            return $this->boardPage($id, (string) $issued->url);
         } catch (JoinLinkKitException $e) {
             $this->addFlash('error', 'The link was not created (' . $e->errorCode() . ').');
         }
@@ -106,11 +123,10 @@ final class DemoController extends AbstractController
         $resource = ResourceRef::of('board', $id);
         try {
             if ($action === 'rotate') {
-                $this->addFlash('demo_link_url', (string) $this->links->rotate($user, new JoinLinkId($link), $resource)->url);
-            } else {
-                $this->links->revoke($user, new JoinLinkId($link), $resource);
-                $this->addFlash('success', 'The link was revoked.');
+                return $this->boardPage($id, (string) $this->links->rotate($user, new JoinLinkId($link), $resource)->url);
             }
+            $this->links->revoke($user, new JoinLinkId($link), $resource);
+            $this->addFlash('success', 'The link was revoked.');
         } catch (JoinLinkKitException $e) {
             $this->addFlash('error', 'Not done (' . $e->errorCode() . ').');
         }

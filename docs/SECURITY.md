@@ -120,13 +120,34 @@ with `===` in PHP (REQ-SEC-006).
 
 The bundle holds no secret key. SHA-256 is used for token lookup and for the client keys of the rate limiter. The
 limiter key is `SHA-256(rate_limit.ip_salt | client IP)`, IPv6 reduced to its /64; the salt defaults to
-`%kernel.secret%` and the key only lives in the cache pool. Randomness is `random_bytes()`. No `.env` setting.
+`%kernel.secret%` and the key only lives in the cache pool. An IPv4-mapped IPv6 address (`::ffff:a.b.c.d`) is keyed by
+its IPv4, so a dual-stack listener does not give one client two buckets. Randomness is `random_bytes()`. No `.env`
+setting.
+
+The `miss` limiter is defence in depth, not the guessing control: it slows one client that walks many wrong tokens
+and keeps that noise out of the database, but an attacker with many addresses gets many buckets. Guessing stays out of
+reach because a token carries 256 bits of randomness, not because of the limiter. `PresentedToken::fromHash()` is
+internal (the join pages' session entry): never build it from request data, which would skip the syntax check and the
+miss limiter; use `PresentedToken::fromToken()` for anything a visitor sends.
 
 ## Logging
 
 PSR-3 channel `join_link_kit`. Messages are static; context carries ids, counts, role, hint and outcome. Never a
 token, hash, URL, preview text, e-mail or IP. A miss is logged at `info` with an 8-character prefix of the client key
 and whether the token was well formed.
+
+Other code sees the token in `GET /j/{token}` before the bundle redirects: Symfony's `RouterListener` logs the matched
+request URI at `info` (channel `request`), the HTTP kernel puts the URI in the context of an uncaught exception, the web
+profiler stores every request with its URI, and an error tracker (Sentry and the like) sends the URL with each event. So
+the bundle registers a Monolog processor, `RedactJoinTokensProcessor`, on by default
+(`security.redact_log_tokens: true`, Monolog 3): it replaces every `jl1_` + 43-character token in the message, the
+context and the extra of every record with `jl1_[redacted]`, whatever the channel. Objects in the context (an exception)
+are not rewritten. Turn it off only when no log leaves a trusted place. What the processor cannot reach:
+
+- the profiler: keep it off in production (it always is in `prod`), and treat a dev profile as holding live links;
+- an error tracker's own request capture: strip `/j/` URLs in its `before_send` hook, or scrub the path segment;
+- web server and proxy access logs: exclude `/j/` or log the path without its last segment (see
+  [USAGE.md](USAGE.md)).
 
 ## Permissions and exposure
 

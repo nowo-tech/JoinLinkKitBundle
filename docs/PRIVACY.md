@@ -23,7 +23,7 @@ nothing anywhere and makes no outbound call.
 | --- | --- | --- | --- |
 | Link: resource reference, role, label, token **hash**, last four characters of the token, expiry, use counters | `<prefix>join_link` | The label is free text chosen by the issuer: keep it free of personal data | Until `retention.closed_days` (30) after the link expired or was revoked, or until `purgeResource()` |
 | Issuer and revoker references, timestamps | `<prefix>join_link.issued_by`, `revoked_by`, `issued_at`, `revoked_at` | Yes: an actor reference (by default the user identifier, which may be an e-mail address) | With the link; nulled by `actor:forget` |
-| Acceptances: link, joiner reference, outcome, time | `<prefix>join_link_acceptance` | Yes: a joiner reference | With the link (deleted with it); deleted by `actor:forget` |
+| Acceptances: link, joiner reference, outcome, state, time | `<prefix>join_link_acceptance` | Yes: a joiner reference | With the link (deleted with it); deleted by `actor:forget` |
 | Resource lock rows | `<prefix>join_link_resource_lock` | No (type, id, counter) | Deleted by `purgeResource()` |
 | Pending join | The session (`nowo_join_link_kit.pending`): the token hash, the link id and a time | Not personal | Cleared on accept or when it expires (`web.pending_ttl`, 1 h) or with the session |
 | Rate limiter state | The configured cache pool | Keys are salted SHA-256 hashes of the client IP (IPv6 per /64), not reversible without the salt | The limiter window (minutes to one hour) |
@@ -62,10 +62,11 @@ of your application. The page carries no OpenGraph tags, so chat apps that unfur
 
 ## Erasure and export
 
-- `bin/console nowo:join-link-kit:actor:forget <ref>` deletes the actor's acceptances and sets `issued_by` and
-  `revoked_by` to null on the links they touched; the links themselves (and their use counters) stay until they are
-  purged. The command prints the number of rows changed. A link whose issuer was forgotten is no longer re-checked for
-  the issuer's right and stays usable until it expires or is revoked.
+- `bin/console nowo:join-link-kit:actor:forget <ref>` first revokes every open link the actor issued (reason
+  `issuer_lost_right`: a forgotten issuer can no longer vouch for them), then deletes the actor's acceptances and sets
+  `issued_by` and `revoked_by` to null on the links they touched, in one write unit. The links themselves (and their
+  use counters) stay until they are purged. The command prints the number of rows changed. With
+  `security.recheck_issuer` on (the default) a link without an issuer fails closed.
 - `bin/console nowo:join-link-kit:actor:forget <ref> --export` prints, as JSON, the actor's acceptances (link id,
   outcome, time) and the links they issued (id, resource, role, time) for an access request. It changes nothing.
 - `JoinLinkOperations::forgetActor()` and `exportActor()` do the same from PHP, for your erasure procedure.

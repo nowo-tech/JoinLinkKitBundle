@@ -88,17 +88,17 @@ test kit in `src/Testing`. The manage UI, the JSON API v1 and QR codes are 0.2.0
 | FR-BUNDLE-001 | Bundle class, strict configuration tree with validated defaults, prepend of Twig namespace, FormKit profile and Doctrine mapping. |
 | FR-BUNDLE-002 | Service wiring for standard and DDD hosts; compiler passes validate providers and CSRF availability. |
 | FR-MODEL-001 | Exact identifiers and value objects validated in constructors (REQ-SEC-006). |
-| FR-TOKEN-001 | Token format `jl1_` + 43 base64url characters, SHA-256 hash stored, `hash_equals` re-check, 4-character hint. |
+| FR-TOKEN-001 | Token format `jl1_` + 43 base64url characters, SHA-256 hash stored, `hash_equals` re-check, 4-character hint; tokens redacted from Monolog records. |
 | FR-PROVIDER-001 | Provider SPI, base class, attribute, registry by type. |
 | FR-ISSUE-001 | Issue / rotate / revoke / list with access checks, expiry bounds, max uses, label, active-link cap under a lock row. |
-| FR-ACCEPT-001 | Preview and accept: 404 / 410 rules, row lock, unique acceptance, use counter, host grant in the unit (or after commit with compensation), issuer re-check. |
+| FR-ACCEPT-001 | Preview and accept: 404 / 410 rules, row lock, unique acceptance inserted `pending_grant` before the grant and settled `joined`, use counter, host grant in the unit (or after commit with compensation; a replay grants only a pending acceptance), a removed member refused (`removed`), issuer re-check failing closed without an issuer. |
 | FR-CONC-001 | Write units with replays, conflict codes `CONFLICT_001` / `CONFLICT_002`, lost-savepoint handling (REQ-RUNTIME-003). |
 | FR-WEB-001 | Public pages `/j/{token}`, `/j`, `/j/accept`: session hand-off, CSRF, sign-in redirect, security headers, translated messages. |
 | FR-RATE-001 | Rate limits preview, miss, accept and issue on hashed client keys. |
 | FR-AUDIT-001 | Events after commit and audit records (PSR-3 sink, AuditKit bridge). |
 | FR-STORAGE-001 | DBAL store with read-only ORM mapping, table prefix, binary NO PAD collations. |
 | FR-RETENTION-001 | Purge of closed links (command, Scheduler), purge of a resource. |
-| FR-PRIVACY-001 | Export and forget of an actor. |
+| FR-PRIVACY-001 | Export and forget of an actor; forget revokes the actor's open links first. |
 | FR-AUTH-001 | Registration availability (AuthKit bridge, open default) and sign-in / sign-up routes. |
 | FR-TESTKIT-001 | Provider contract test kit. |
 | FR-SETTINGS-001 | Runtime settings port (REQ-RUNTIME-004): `.env` or database values, clamped, env-only settings kept from the configuration. |

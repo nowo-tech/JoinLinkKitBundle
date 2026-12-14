@@ -298,8 +298,9 @@ bin/console nowo:join-link-kit:actor:forget alice@example.test            # eras
 bin/console nowo:join-link-kit:actor:forget alice@example.test --export   # print what is held, as JSON
 ```
 
-Erasure deletes the actor's acceptances and clears the actor as issuer and revoker (`issued_by`, `revoked_by`). It
-prints the number of rows changed. `--export` prints `{"acceptances": [...], "issued": [...]}` and changes nothing.
+Erasure first revokes every open link the actor issued (reason `issuer_lost_right`, no revoker; a
+`JoinLinkRevokedEvent` per link after the commit), then deletes the actor's acceptances and clears the actor as issuer
+and revoker (`issued_by`, `revoked_by`), all in one write unit. It prints the number of rows changed. `--export` prints `{"acceptances": [...], "issued": [...]}` and changes nothing.
 The argument is the actor reference, by default the user identifier.
 
 ## Contract test kit
@@ -395,8 +396,8 @@ nowo_join_link_kit:
 
 The bundle's default checker answers `true` to `canIssueByRef()` (a role cannot judge a stored actor), so the issuer
 re-check only bites when you implement it. A link whose issuer lost the right is revoked with reason
-`issuer_lost_right` at the next accept (a preview answers revoked without writing). A forgotten issuer (erased with
-`actor:forget`) is not re-checked.
+`issuer_lost_right` at the next accept (a preview answers revoked without writing). `actor:forget` revokes the open
+links of the forgotten issuer, and a link without an issuer fails closed while `recheck_issuer` is on.
 
 ### The access_check event
 
@@ -448,7 +449,7 @@ and a translation key `join_link_kit.error.<code>`; messages are static.
 | `JOIN_002` | `JoinLinkExpiredException` | `expires_at` passed | 410 `expired` |
 | `JOIN_003` | `JoinLinkRevokedException` | Revoked, for any reason (incl. `issuer_lost_right`) | 410 `revoked` |
 | `JOIN_004` | `JoinLinkExhaustedException` | All uses taken and the joiner is not already in | 410 `used_up` |
-| `JOIN_005` | `JoinRefusedException` | The provider (or the actor resolver) refused: `not_eligible`, `resource_closed`, `capacity`, `blocked`, `role_refused`, or your own reason | 403 |
+| `JOIN_005` | `JoinRefusedException` | The provider (or the actor resolver) refused: `not_eligible`, `resource_closed`, `capacity`, `blocked`, `role_refused`, `removed` (the bundle: this link already let the joiner in and they are no longer a member), or your own reason | 403 |
 | `JOIN_006` | `InvalidIssueRequestException`, `InvalidValueException` | Lifetime or use cap outside the bounds, unknown type; an invalid identifier or value object | PHP only |
 | `JOIN_007` | `TooManyOpenLinksException` | `limits.max_active_per_resource` reached | PHP only |
 | `JOIN_008` | `AuthenticationRequiredException` | Accept without a user | 302 to login / 401 |

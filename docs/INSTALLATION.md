@@ -122,7 +122,8 @@ Indexes: unique `token_hash`; `(resource_type, resource_id, revoked_at, expires_
 `issued_by`.
 
 `<prefix>join_link_acceptance` (one row per joiner and link): `id`, `link_id` (foreign key, `ON DELETE CASCADE`),
-`joiner_ref` (string(190)), `outcome` (`joined` or `already_member`), `accepted_at`; unique `(link_id, joiner_ref)`,
+`joiner_ref` (string(190)), `outcome` (`joined` or `already_member`), `accepted_at`, `state` (string(16), `pending_grant` or `joined`, default
+`joined`); unique `(link_id, joiner_ref)`,
 index `joiner_ref`.
 
 `<prefix>join_link_resource_lock` (one row per resource that ever had a link): primary key

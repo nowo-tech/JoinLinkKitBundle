@@ -81,6 +81,7 @@ nowo_join_link_kit:
         manage_roles: []                # nobody may manage links by role until you map it
         recheck_issuer: true
         hide_forbidden_resources: true
+        redact_log_tokens: true         # Monolog processor that redacts join tokens in every record
 ```
 
 ## Resource types
@@ -116,7 +117,7 @@ mappings are read-only: the bundle writes through DBAL and never flushes an enti
 | Key | Default | Meaning |
 | --- | --- | --- |
 | `max_replays` | `3` | Attempts of a write unit after a deadlock, lock wait timeout or serialization failure |
-| `grant_mode` | `in_transaction` | `in_transaction`: the use and the host `grant()` in one unit (exactly once). `after_commit`: claim first, `grant()` after the commit, compensation on refusal; `grant()` must be idempotent (at-least-once) |
+| `grant_mode` | `in_transaction` | `in_transaction`: the use and the host `grant()` in one unit (exactly once). `after_commit`: claim first (acceptance `pending_grant`), `grant()` after the commit, then settle or compensate; a replay grants again only a `pending_grant` acceptance; `grant()` must be idempotent (at-least-once) |
 | `conflict_status` | `409` | HTTP status of a lock conflict on the pages: `409` or `503` |
 
 Details: [CONCURRENCY.md](CONCURRENCY.md).
@@ -193,8 +194,9 @@ checker or the `access_check` event ([USAGE.md](USAGE.md#access-mapping)).
 | `access_checker` | `null` | Your `JoinLinkAccessCheckerInterface`, or `allow_all` (needs `allow_unauthenticated: true`) |
 | `allow_unauthenticated` | `false` | Demos only: managing without a security user |
 | `manage_roles` | `[]` | Roles that may manage links of every type |
-| `recheck_issuer` | `true` | Re-check at preview and accept that the issuer may still invite; if not, the link behaves as revoked (`issuer_lost_right`) |
+| `recheck_issuer` | `true` | Re-check at preview and accept that the issuer may still invite; if not, the link behaves as revoked (`issuer_lost_right`). A link without an issuer (forgotten) fails closed while this is on |
 | `hide_forbidden_resources` | `true` | A denied manage call answers as not found (`ACCESS_001`) instead of forbidden (`ACCESS_002`) |
+| `redact_log_tokens` | `true` | Registers `RedactJoinTokensProcessor` (tag `monolog.processor`, Monolog 3): join tokens become `jl1_[redacted]` in the message, context and extra of every record. See [SECURITY.md](SECURITY.md#logging) |
 
 ## Timeouts
 
@@ -259,6 +261,7 @@ answer. The same list is in code: `JoinLinkSettings::SETTINGS`.
 | `limits.list_page_size` | int (1..200) | `50` | no | no |
 | `retention.closed_days` | int (0..3650) | `30` | no | no |
 | `security.recheck_issuer` | bool | `true` | no | yes (security control) |
+| `security.redact_log_tokens` | bool | `true` | no | yes (security control, compiled service) |
 | `transaction.grant_mode` | `in_transaction` / `after_commit` | `in_transaction` | no | yes (depends on the host's connections) |
 | `transaction.max_replays`, `transaction.conflict_status` | int | `3`, `409` | no | yes (bootstrap) |
 | `rate_limit.<limiter>.*` | limiter | see [Rate limits](#rate-limits) | no | yes (security control, compiled limiters) |

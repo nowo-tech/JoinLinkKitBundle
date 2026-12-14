@@ -5,6 +5,7 @@
 - [Write paths](#write-paths)
 - [How an accept runs](#how-an-accept-runs)
 - [Atomicity](#atomicity)
+- [Acceptance states and replays](#acceptance-states-and-replays)
 - [Row locks and the active-link cap](#row-locks-and-the-active-link-cap)
 - [Conflict codes](#conflict-codes)
 - [Rules applied](#rules-applied)
@@ -22,7 +23,7 @@
 | Revoke | One write unit | Conditional `UPDATE ... WHERE id = ? AND revoked_at IS NULL`, which takes the same row lock; idempotent | As issue |
 | Revoke by lost issuer right | One write unit of its own | The same conditional update, run at accept before the refusal is thrown, so the refusal keeps it | As issue |
 | `purgeClosed()`, `purgeResource()` | Batches of 500 | Keyset by id, links and acceptances deleted together; `purgeResource()` also deletes the lock row | Lock: exit 1 on the console, run it again |
-| `forgetActor()` | One write unit | Deletes the actor's acceptances and nulls `issued_by` / `revoked_by` | As issue |
+| `forgetActor()` | One write unit | Revokes the actor's open links (conditional update), deletes the actor's acceptances and nulls `issued_by` / `revoked_by`; revoked events after the commit | As issue |
 
 Preview, `locate()`, `list()`, `browse()` and `exportActor()` write nothing and take no lock (a preview of a link whose
 issuer lost the right answers revoked without writing).
@@ -32,16 +33,19 @@ issuer lost the right answers revoked without writing).
 1. **Checks without a lock**: the rate limits, the token syntax, the unique `token_hash` lookup and a `hash_equals`
    re-check, the provider's `preview()` (null means the resource is gone), expiry, revocation and, with
    `security.recheck_issuer`, the issuer's right (a lost right revokes the link in its own unit and answers `JOIN_003`).
-2. **Existing member**: a joiner who is already a member consumes no use. With an acceptance of this link recorded the
-   answer is `AlreadyAccepted`; otherwise the acceptance is recorded once as `already_member` (`AlreadyMember`).
-3. **The write unit** (`grant_mode: in_transaction`, the default):
+2. **The write unit** (`grant_mode: in_transaction`, the default), under the link row lock:
    1. lock the link row and re-check it (revoked, expired);
-   2. a recorded acceptance of this joiner means a replay: answer `AlreadyAccepted`, no use, no `grant()`;
+   2. read the joiner's acceptance and ask the provider `isMember()`; a recorded acceptance or an existing member is
+      answered as in [Acceptance states and replays](#acceptance-states-and-replays) (no use consumed);
    3. `uses >= max_uses` answers `JOIN_004` (used up);
-   4. call the provider's `grant()` (refusal: `JoinRefusedException` rolls back the whole unit, nothing is consumed);
-      a result `AlreadyMember` records the acceptance as `already_member` and consumes no use;
-   5. insert the acceptance and increment `uses`;
+   4. insert the acceptance `pending_grant` (when the insert adds no row, another unit recorded it: `AlreadyAccepted`,
+      no use, no grant) and increment `uses`;
+   5. call the provider's `grant()` (refusal: `JoinRefusedException` rolls back the whole unit, nothing is consumed);
+      a result `AlreadyMember` settles the acceptance as `already_member` and gives the use back; otherwise it is
+      settled `joined`;
    6. commit.
+3. With `grant_mode: after_commit`, step 5 runs after the commit and a second unit settles the acceptance
+   ([Atomicity](#atomicity)).
 4. **After the commit**: `JoinLinkAcceptedEvent`, the audit record, the landing path of the provider.
 
 A revoke that commits first makes every later accept answer `JOIN_003`; an accept that committed first stands. Two
@@ -52,12 +56,29 @@ joiners racing for the last use: one `Joined`, the other `JOIN_004`.
 - `in_transaction` (default): the use, the acceptance and the host grant commit or roll back together. The write unit
   runs on the connection of `doctrine.entity_manager`; give it the manager your provider writes with and the grant is
   exactly once. Inside a host transaction the unit runs once, as a nested level (savepoint); a failure rolls back to it.
-- `after_commit` (for a membership on another connection): the claim (acceptance + use) commits first, then `grant()`
-  runs, then, if it refuses, a second unit compensates (acceptance deleted, use decremented). If `grant()` reports
-  `AlreadyMember` the acceptance is kept as `already_member` and the use is given back. A crash between the commit and
-  the grant leaves a claimed use without a membership; the joiner's replay finds the recorded acceptance, answers
-  `AlreadyAccepted` and calls `grant()` again, which repairs it. The grant is therefore **at-least-once** and
-  `grant()` must be idempotent.
+- `after_commit` (for a membership on another connection): the claim commits first (the acceptance is inserted
+  `pending_grant` and the use counted), then `grant()` runs, then a second unit settles the acceptance: `joined`, or
+  `already_member` with the use given back, or, when `grant()` refuses, the pending row deleted and the use given back.
+  The settle acts only on a row still `pending_grant`, so two replays never give a use back twice. A crash between the
+  commit and the grant leaves the acceptance `pending_grant`; the joiner's replay finds it and calls `grant()` again
+  (no new use: it is already counted), which repairs it. The grant is therefore **at-least-once** and `grant()` must
+  be idempotent.
+
+## Acceptance states and replays
+
+Every accept works under the link row lock, by the joiner's acceptance:
+
+| Acceptance | Member now | Result |
+| --- | --- | --- |
+| none | yes | `AlreadyMember` recorded once (`joined`), no use |
+| none | no | cap checked (`JOIN_004` when used up), acceptance inserted `pending_grant` **before** the grant, use counted, grant, settled `joined` |
+| `joined` | yes | `AlreadyAccepted`, nothing written, no grant |
+| `joined` | no | refused, `JOIN_005` reason `removed`: the person joined through this link and was removed since; the link does not let them back (both grant modes) |
+| `pending_grant` | yes | settled `joined`, `AlreadyAccepted`, no grant |
+| `pending_grant` | no | granted again (in the unit with `in_transaction`, after the commit with `after_commit`), no new use |
+
+The claim branches on whether the insert added a row: when another unit recorded the acceptance in between, it answers
+`AlreadyAccepted` without counting a use or calling `grant()`.
 
 ## Row locks and the active-link cap
 
@@ -128,8 +149,8 @@ The CI job **"Databases"** runs the suite on SQLite, MySQL 8.4, MySQL 9.7, Maria
 
 ## Residual risk
 
-- With `after_commit`, a crash between the claim and the grant leaves a use claimed without a membership until the
-  joiner retries (a replay grants again; the grant is at-least-once).
+- With `after_commit`, a crash between the claim and the grant leaves a use claimed (`pending_grant`) without a
+  membership until the joiner retries (a replay grants again; the grant is at-least-once).
 - DBAL 3 without `setNestTransactionsWithSavepoints(true)`: inside a host transaction a failure marks the whole host
   transaction rollback-only (DBAL's emulated nesting).
 - A provider writing on another connection while `grant_mode` is `in_transaction` is outside the unit: a failure after

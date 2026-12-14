@@ -42,8 +42,13 @@ Namespace `@NowoJoinLinkKitBundle` (REQ-TWIG-002), file in `src/Resources/views/
 
 `view.preview` is the host's `JoinPreview`: `title`, `startsAt`, `timezone`, `subtitle`, `imagePath`, `extra`;
 `view.expiresAt` is the link's expiry. Every field is rendered escaped; extra keys go through `|trans` in the default
-translation domain. The template emits no OpenGraph tags and no inline script or style; markup uses UiKit theme classes
-and `data-testid` hooks.
+translation domain (the host's `messages` catalogue holds them). The template emits no OpenGraph tags and no inline
+script or style; markup uses UiKit theme classes and `data-testid` hooks.
+
+The page contract (REQ-UI-003) is checked by `tests/Integration/Contract/PageContractTest.php` on UiKit's
+`PageContractTestCase`, for the preview with the Join form, the visitor and member previews and every message page
+(gone, refused, not found, rate limited, conflict), with strict missing-translation checks; the only accepted missing
+id is the fixture's preview extra key, which is host data.
 
 ## Forms
 

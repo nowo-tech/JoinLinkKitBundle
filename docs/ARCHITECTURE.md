@@ -37,6 +37,7 @@ src/Infrastructure/Symfony/ Command (console), Security (guard, checkers, actor 
                             function), DependencyInjection (config tree, services, compiler passes)
 src/Bridge/AuditKit/        AuditKitJoinLinkAuditSink
 src/Bridge/AuthKit/         AuthKitRegistrationAvailability
+src/Bridge/Monolog/         RedactJoinTokensProcessor
 src/Bridge/Scheduler/       JoinLinkPurgeSchedule, PurgeJoinLinks, PurgeJoinLinksHandler
 src/Testing/                JoinResourceProviderContractTestCase (shipped for hosts)
 src/Resources/config/doctrine/  XML mapping of the three tables
@@ -74,7 +75,8 @@ services are `final`.
 - **Infrastructure** adapts the ports: DBAL store and write runner, Doctrine mapping, rate limiter, ids.
 - **UI** (`Infrastructure\Symfony\{Command, Security, Event, Attribute, Controller, Form, Routing, Web, Twig}`) is the
   framework edge: console commands, guard and checkers, the access event, the provider attribute and the join pages.
-- **Bridge** adapts optional packages (AuditKit, AuthKit parameter, Scheduler) to Domain ports.
+- **Bridge** adapts optional packages (AuditKit, AuthKit parameter, Monolog, Scheduler) to Domain ports and the host's
+  logging.
 - **DependencyInjection** (`Infrastructure\Symfony\DependencyInjection` and the bundle class) is the composition root
   and may see every layer.
 - **Testing** (`src/Testing`) is shipped for hosts; nothing else in `src/` depends on it at runtime.
@@ -94,7 +96,7 @@ an unlisted vendor namespace, or a class under `src/` that belongs to no layer f
 | `Application` | `Application` | `Domain`, the same contract packages |
 | `Infrastructure` | `Infrastructure` except the UI edge and DI below | `Domain`, `Application`, Symfony, Doctrine, transaction-doctrine |
 | `UI` | `Infrastructure\Symfony\{Command, Security, Event, Attribute, Controller, Form, Routing, Web, Twig}` | `Domain`, `Application`, `Infrastructure`, Symfony, UiKit / FormKit / Twig |
-| `Bridge` | `Bridge` | `Domain`, `Application`, `Infrastructure`, the bridged packages (AuditKit) |
+| `Bridge` | `Bridge` | `Domain`, `Application`, `Infrastructure`, the bridged packages (AuditKit, Monolog) |
 | `DependencyInjection` | `Infrastructure\Symfony\DependencyInjection`, `NowoJoinLinkKitBundle` | every layer (composition root) |
 | `Testing` | `Testing` | `Domain`, `Application`, `Infrastructure`, PHPUnit |
 

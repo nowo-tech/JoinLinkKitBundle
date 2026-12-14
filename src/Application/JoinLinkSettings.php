@@ -38,6 +38,7 @@ final readonly class JoinLinkSettings
         'limits.list_page_size'                    => ['type' => 'int', 'default' => 50, 'secret' => false, 'env_only' => false],
         'retention.closed_days'                    => ['type' => 'int', 'default' => 30, 'secret' => false, 'env_only' => false],
         'security.recheck_issuer'                  => ['type' => 'bool', 'default' => true, 'secret' => false, 'env_only' => true],
+        'security.redact_log_tokens'               => ['type' => 'bool', 'default' => true, 'secret' => false, 'env_only' => true],
         'transaction.grant_mode'                   => ['type' => 'string', 'default' => 'in_transaction', 'secret' => false, 'env_only' => true],
         'transaction.max_replays'                  => ['type' => 'int', 'default' => 3, 'secret' => false, 'env_only' => true],
         'transaction.conflict_status'              => ['type' => 'int', 'default' => 409, 'secret' => false, 'env_only' => true],

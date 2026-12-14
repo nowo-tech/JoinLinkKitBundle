@@ -44,6 +44,7 @@ join_link_kit:
         capacity: "There is no room left."
         blocked: "You cannot join this."
         role_refused: "The link grants a role that is not allowed."
+        removed: "You left or were removed; this link cannot add you again."
         refused: "This join is not accepted."
     flash:
         joined: "You joined."

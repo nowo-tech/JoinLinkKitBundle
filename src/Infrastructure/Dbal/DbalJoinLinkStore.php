@@ -10,6 +10,7 @@ use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\ParameterType;
 use Nowo\JoinLinkKitBundle\Domain\Exception\InvalidValueException;
 use Nowo\JoinLinkKitBundle\Domain\Link\AcceptanceRecord;
+use Nowo\JoinLinkKitBundle\Domain\Link\AcceptanceState;
 use Nowo\JoinLinkKitBundle\Domain\Link\AcceptOutcome;
 use Nowo\JoinLinkKitBundle\Domain\Link\ActorExport;
 use Nowo\JoinLinkKitBundle\Domain\Link\JoinLinkSnapshot;
@@ -182,6 +183,7 @@ final readonly class DbalJoinLinkStore implements JoinLinkStoreInterface
             'joiner_ref'  => $acceptance->joiner->value,
             'outcome'     => $acceptance->outcome->value,
             'accepted_at' => DbalSql::time($acceptance->acceptedAt),
+            'state'       => $acceptance->state->value,
         ], ['link_id', 'joiner_ref']) > 0;
     }
 
@@ -190,7 +192,7 @@ final readonly class DbalJoinLinkStore implements JoinLinkStoreInterface
      */
     public function findAcceptance(JoinLinkId $id, ActorRef $joiner): ?AcceptanceRecord
     {
-        $rows = $this->connection->fetchAllAssociative(sprintf('SELECT id, link_id, joiner_ref, outcome, accepted_at FROM %s WHERE link_id = ? AND joiner_ref = ?', $this->tables->acceptance()), [$id->value, $joiner->value]);
+        $rows = $this->connection->fetchAllAssociative(sprintf('SELECT id, link_id, joiner_ref, outcome, accepted_at, state FROM %s WHERE link_id = ? AND joiner_ref = ?', $this->tables->acceptance()), [$id->value, $joiner->value]);
         foreach ($rows as $row) {
             $record = $this->acceptance($row);
             if ($record instanceof AcceptanceRecord && $record->joiner->equals($joiner) && $record->linkId->equals($id)) {
@@ -204,9 +206,23 @@ final readonly class DbalJoinLinkStore implements JoinLinkStoreInterface
     /**
      * {@inheritDoc}
      */
-    public function removeAcceptance(JoinLinkId $id, ActorRef $joiner): void
+    public function settleAcceptance(JoinLinkId $id, ActorRef $joiner, AcceptOutcome $outcome): bool
     {
-        $this->connection->executeStatement(sprintf('DELETE FROM %s WHERE link_id = ? AND joiner_ref = ?', $this->tables->acceptance()), [$id->value, $joiner->value]);
+        return (int) $this->connection->executeStatement(
+            sprintf('UPDATE %s SET state = ?, outcome = ? WHERE link_id = ? AND joiner_ref = ? AND state = ?', $this->tables->acceptance()),
+            [AcceptanceState::Joined->value, $outcome->value, $id->value, $joiner->value, AcceptanceState::PendingGrant->value],
+        ) > 0;
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public function removePendingAcceptance(JoinLinkId $id, ActorRef $joiner): bool
+    {
+        return (int) $this->connection->executeStatement(
+            sprintf('DELETE FROM %s WHERE link_id = ? AND joiner_ref = ? AND state = ?', $this->tables->acceptance()),
+            [$id->value, $joiner->value, AcceptanceState::PendingGrant->value],
+        ) > 0;
     }
 
     /**
@@ -287,6 +303,22 @@ final readonly class DbalJoinLinkStore implements JoinLinkStoreInterface
     /**
      * {@inheritDoc}
      */
+    public function openIssuedBy(ActorRef $actor, DateTimeImmutable $now): array
+    {
+        $links = [];
+        foreach ($this->connection->fetchAllAssociative(sprintf('SELECT %s FROM %s WHERE issued_by = ? AND revoked_at IS NULL AND expires_at > ? ORDER BY id', self::LINK_COLUMNS, $this->tables->link()), [$actor->value, DbalSql::time($now)]) as $row) {
+            $link = $this->stored($row)?->link;
+            if ($link instanceof JoinLinkSnapshot && $link->issuedBy instanceof ActorRef && $link->issuedBy->equals($actor)) {
+                $links[] = $link;
+            }
+        }
+
+        return $links;
+    }
+
+    /**
+     * {@inheritDoc}
+     */
     public function forgetActor(ActorRef $actor): int
     {
         $rows = (int) $this->connection->executeStatement(sprintf('DELETE FROM %s WHERE joiner_ref = ?', $this->tables->acceptance()), [$actor->value]);
@@ -301,7 +333,7 @@ final readonly class DbalJoinLinkStore implements JoinLinkStoreInterface
     public function exportActor(ActorRef $actor): ActorExport
     {
         $acceptances = [];
-        foreach ($this->connection->fetchAllAssociative(sprintf('SELECT id, link_id, joiner_ref, outcome, accepted_at FROM %s WHERE joiner_ref = ? ORDER BY id', $this->tables->acceptance()), [$actor->value]) as $row) {
+        foreach ($this->connection->fetchAllAssociative(sprintf('SELECT id, link_id, joiner_ref, outcome, accepted_at, state FROM %s WHERE joiner_ref = ? ORDER BY id', $this->tables->acceptance()), [$actor->value]) as $row) {
             $record = $this->acceptance($row);
             if ($record instanceof AcceptanceRecord && $record->joiner->equals($actor)) {
                 $acceptances[] = $record;
@@ -385,12 +417,13 @@ final readonly class DbalJoinLinkStore implements JoinLinkStoreInterface
     {
         $at      = DbalSql::readTime($row['accepted_at'] ?? null);
         $outcome = AcceptOutcome::tryFrom(self::text($row['outcome'] ?? null));
-        if (!$at instanceof DateTimeImmutable || !$outcome instanceof AcceptOutcome) {
+        $state   = AcceptanceState::tryFrom(self::text($row['state'] ?? null));
+        if (!$at instanceof DateTimeImmutable || !$outcome instanceof AcceptOutcome || !$state instanceof AcceptanceState) {
             return null;
         }
 
         try {
-            return new AcceptanceRecord(self::text($row['id'] ?? null), new JoinLinkId(self::text($row['link_id'] ?? null)), new ActorRef(self::text($row['joiner_ref'] ?? null)), $outcome, $at);
+            return new AcceptanceRecord(self::text($row['id'] ?? null), new JoinLinkId(self::text($row['link_id'] ?? null)), new ActorRef(self::text($row['joiner_ref'] ?? null)), $outcome, $at, $state);
         } catch (InvalidValueException) {
             return null;
         }

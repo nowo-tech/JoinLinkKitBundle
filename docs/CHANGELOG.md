@@ -24,10 +24,12 @@ planned for 0.2.0 ([ROADMAP.md](ROADMAP.md)). Design and owner answers: [CONTRAC
 - **Operations**: `JoinLinkOperations::{issue, rotate, revoke, list, browse, locate, preview, accept, purgeResource,
   purgeClosed, forgetActor, exportActor}` with access re-checked on every manage call.
 - **Accept**: idempotent (a replay by someone already admitted answers `AlreadyAccepted`, an existing member consumes no
-  use), row lock on the link, unique `(link_id, joiner_ref)`, the host `grant()` inside the same write unit
-  (`transaction.grant_mode: in_transaction`, default) or after the commit with compensation (`after_commit`,
-  at-least-once). The issuer's right is re-checked at preview and accept (`security.recheck_issuer`); a link whose
-  issuer lost it behaves as revoked (`issuer_lost_right`).
+  use), row lock on the link, unique `(link_id, joiner_ref)`, the acceptance inserted `pending_grant` before the host
+  `grant()` and settled `joined` after it, the grant inside the same write unit (`transaction.grant_mode:
+  in_transaction`, default) or after the commit with compensation (`after_commit`, at-least-once: a replay grants again
+  only a `pending_grant` acceptance). Someone this link admitted who is no longer a member is refused (`JOIN_005`,
+  reason `removed`) in both modes. The issuer's right is re-checked at preview and accept (`security.recheck_issuer`);
+  a link whose issuer lost it, or that has no issuer, behaves as revoked (`issuer_lost_right`).
 - **Public join pages** (UiKit + FormKit, `web.enabled`): `GET /j/{token}` moves the link into the session and answers
   `303` to `GET /j`; `GET /j` shows the host's preview with Sign in / Create account / Join / Open; `POST /j/accept`
   needs a signed-in user and a CSRF token and uses the session link only. Dead links answer `404` (unknown) or `410`
@@ -51,7 +53,8 @@ planned for 0.2.0 ([ROADMAP.md](ROADMAP.md)). Design and owner answers: [CONTRAC
   when the container parameter `nowo_auth_kit.registration_mode` is `always`, so a join link never opens registration),
   Scheduler (`scheduler.enabled`: daily purge schedule `nowo_join_link_kit`).
 - **Console**: `nowo:join-link-kit:list`, `nowo:join-link-kit:purge` (closed links past `retention.closed_days`, default
-  30, or one resource) and `nowo:join-link-kit:actor:forget` (`--export` prints what is held).
+  30, or one resource) and `nowo:join-link-kit:actor:forget` (revokes the actor's open links, then erases;
+  `--export` prints what is held).
 - **Storage**: tables `nowo_join_link`, `nowo_join_link_acceptance` and `nowo_join_link_resource_lock` (prefix
   configurable), mapped read-only (XML or attributes) and written through DBAL; binary NO PAD collations on MySQL /
   MariaDB; UTC timestamps with second precision. SQLite, MySQL 8.4 and 9.7, MariaDB 11.4 and PostgreSQL 17 in CI.
@@ -77,4 +80,8 @@ planned for 0.2.0 ([ROADMAP.md](ROADMAP.md)). Design and owner answers: [CONTRAC
 - GET never changes anything; joining is a POST with a CSRF token bound to the link, and the container refuses to
   compile with the pages on and form CSRF off.
 - Managing links is denied by default; a join link never bypasses AuthKit's `invite_only` registration.
-- The security audit of 0.1.0 (REQ-SEC-004) is required before the first tag.
+- Join tokens are redacted from every Monolog record (`RedactJoinTokensProcessor`, `security.redact_log_tokens`, on by
+  default), so the request URI the router or an error tracker logs never keeps a usable link.
+- Rate-limit keys of IPv4-mapped IPv6 addresses use the IPv4; `Retry-After` is never below one second.
+- The security audit of 0.1.0 (REQ-SEC-004) is required before the first tag; the QJA findings (forgotten issuer's
+  links stay usable, removed member re-entry, tokens in framework logs, claim branches) are fixed in this release.

@@ -44,6 +44,7 @@ join_link_kit:
         capacity: "Ez dago leku gehiagorik."
         blocked: "Ezin zara honetara batu."
         role_refused: "Estekak baimenik gabeko rol bat ematen du."
+        removed: "Atera zinen edo kendu egin zintuzten; esteka honek ezin zaitu berriro gehitu."
         refused: "Ez da batze hau onartzen."
     flash:
         joined: "Batu zara."

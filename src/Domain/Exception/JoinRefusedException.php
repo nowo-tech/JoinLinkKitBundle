@@ -28,6 +28,9 @@ final class JoinRefusedException extends JoinLinkKitException
     /** The issuer may not hand out the role. */
     public const ROLE_REFUSED = 'role_refused';
 
+    /** The joiner already joined through this link and is no longer a member (removed): the link does not let them back. */
+    public const REMOVED = 'removed';
+
     /** The refusal reason (`[a-z][a-z0-9_.]{0,63}`). */
     public readonly string $reason;
 

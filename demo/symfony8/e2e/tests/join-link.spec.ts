@@ -25,10 +25,15 @@ test('a link created by the owner lets a signed-out visitor join after signing i
   await alice.goto('/login');
   await signIn(alice, 'alice');
   await alice.goto('/boards/saturday-ride');
+  const issued = alice.waitForResponse((r) => r.request().method() === 'POST' && new URL(r.url()).pathname.endsWith('/links'));
   await alice.getByTestId('demo-issue').click();
+  // The new link is in the POST response itself (no-store), never in the session.
+  expect((await issued).headers()['cache-control']).toContain('no-store');
   const url = (await alice.getByTestId('demo-new-link-url').textContent())?.trim() ?? '';
   expect(url).toMatch(/\/j\/jl1_[A-Za-z0-9_-]{43}$/);
   const path = new URL(url).pathname;
+  await alice.goto('/boards/saturday-ride');
+  await expect(alice.getByTestId('demo-new-link-url')).toHaveCount(0);
 
   const carol = await newPage(browser);
   const opened = await carol.goto(path);

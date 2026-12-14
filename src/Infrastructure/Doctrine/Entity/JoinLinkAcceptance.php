@@ -34,6 +34,8 @@ class JoinLinkAcceptance
         public readonly string $outcome,
         #[ORM\Column(name: 'accepted_at', type: 'datetime_immutable')]
         public readonly DateTimeImmutable $acceptedAt,
+        #[ORM\Column(name: 'state', type: 'string', length: 16, options: ['default' => 'joined'])]
+        public readonly string $state = 'joined',
     ) {
     }
 }
