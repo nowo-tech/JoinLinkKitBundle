@@ -7,6 +7,8 @@ namespace Nowo\JoinLinkKitBundle\Tests\Integration\Web;
 use Nowo\JoinLinkKitBundle\Domain\Model\ResourceRef;
 use Nowo\JoinLinkKitBundle\Infrastructure\Symfony\Twig\JoinLinkTwigExtension;
 use Nowo\JoinLinkKitBundle\Infrastructure\Symfony\Web\PendingJoinStore;
+use Nowo\JoinLinkKitBundle\Infrastructure\Symfony\Web\WebOptions;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\HttpFoundation\Request;
@@ -18,7 +20,7 @@ use function str_contains;
 use function sys_get_temp_dir;
 
 /**
- * The less travelled branches of the pages: no sign-in route, a guest without the join role, a link purged while the
+ * The less travelled branches of the pages: no sign-in route, AuthKit's routes whatever the bundle order, a guest without the join role, a link purged while the
  * form was open, rate limits on the preview and the accept, and the "continue joining" Twig function.
  */
 final class PageBranchesTest extends WebTestCase
@@ -42,6 +44,41 @@ final class PageBranchesTest extends WebTestCase
         $this->browser->submit($form);
         self::assertSame(401, $this->code());
         self::assertStringContainsString('data-message="login"', $this->body());
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function authKitOrders(): iterable
+    {
+        yield 'AuthKit registered before the bundle' => ['authkit_first'];
+        yield 'AuthKit registered after the bundle' => ['authkit_last'];
+    }
+
+    #[Test]
+    #[DataProvider('authKitOrders')]
+    public function authKitSignInAndSignUpAreFoundWhateverTheBundleOrder(string $order): void
+    {
+        $this->web(['web' => ['login_route' => null, 'register_route' => null]], [$order => true]);
+        $options = $this->service(WebOptions::class, WebOptions::class);
+        self::assertSame('nowo_auth_kit_login', $options->loginRoute);
+        self::assertSame('host_sign_up', $options->registerRoute, 'the name of the default profile');
+        $link = $this->issue();
+        $this->browser->request('GET', '/j/' . $link->token->reveal());
+        $crawler = $this->browser->request('GET', '/j');
+        self::assertSame(200, $this->code());
+        self::assertSame('/auth/login?_target_path=/j', $crawler->filter('[data-testid="join-link-kit-sign-in"]')->attr('href'));
+        self::assertSame('/auth/sign-up?_target_path=/j', $crawler->filter('[data-testid="join-link-kit-register"]')->attr('href'));
+        self::assertFalse(str_contains($this->body(), 'Sign in to join.'));
+    }
+
+    #[Test]
+    public function configuredRoutesWinOverAuthKit(): void
+    {
+        $this->web([], ['authkit_last' => true]);
+        $options = $this->service(WebOptions::class, WebOptions::class);
+        self::assertSame('app_login', $options->loginRoute);
+        self::assertSame('app_register', $options->registerRoute);
     }
 
     #[Test]

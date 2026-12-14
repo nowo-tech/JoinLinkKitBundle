@@ -55,6 +55,7 @@ use Nowo\JoinLinkKitBundle\Infrastructure\Symfony\Security\OpenRegistrationAvail
 use Nowo\JoinLinkKitBundle\Infrastructure\Symfony\Security\SecurityActorResolver;
 use Nowo\JoinLinkKitBundle\Infrastructure\Symfony\Twig\JoinLinkTwigExtension;
 use Nowo\JoinLinkKitBundle\Infrastructure\Symfony\Web\ClientKeyFactory;
+use Nowo\JoinLinkKitBundle\Infrastructure\Symfony\Web\JoinClientKeyFactoryInterface;
 use Nowo\JoinLinkKitBundle\Infrastructure\Symfony\Web\PendingJoinStore;
 use Nowo\JoinLinkKitBundle\Infrastructure\Symfony\Web\RouterJoinUrlGenerator;
 use Nowo\JoinLinkKitBundle\Infrastructure\Symfony\Web\WebOptions;
@@ -275,6 +276,7 @@ final class ServiceDefinitions
         $container->setDefinition(SymfonyJoinRateLimiter::class, new Definition(SymfonyJoinRateLimiter::class, [$factories]));
         $container->setAlias(JoinRateLimiterInterface::class, SymfonyJoinRateLimiter::class);
         $container->setDefinition(ClientKeyFactory::class, new Definition(ClientKeyFactory::class, [$rate['ip_salt']]));
+        $container->setAlias(JoinClientKeyFactoryInterface::class, ClientKeyFactory::class);
     }
 
     /**
@@ -302,18 +304,19 @@ final class ServiceDefinitions
         Requirement::check(class_exists(FormKitConfig::class), 'nowo_join_link_kit.web.enabled needs nowo-tech/form-kit-bundle.');
         Requirement::check(interface_exists(TokenStorageInterface::class), 'nowo_join_link_kit.web.enabled needs symfony/security-bundle (a signed-in user joins).');
 
-        $authKit = $container->hasExtension('nowo_auth_kit');
         $container->setDefinition(PendingJoinStore::class, new Definition(PendingJoinStore::class, [$clock, ConfigurationTree::seconds($web['pending_ttl'])]));
+        // A null login / register route is filled with AuthKit's by ResourceProviderPass, once every extension is loaded
+        // (an extension cannot see the other bundles while it loads).
         $container->setDefinition(WebOptions::class, new Definition(WebOptions::class, [
             $web['layout'],
-            $web['login_route'] ?? ($authKit ? 'nowo_auth_kit_login' : null),
-            $web['register_route'] ?? ($authKit ? 'nowo_auth_kit_register' : null),
+            $web['login_route'],
+            $web['register_route'],
             $config['transaction']['conflict_status'],
         ]));
         $container->setDefinition(JoinPageController::class, (new Definition(JoinPageController::class, [
             new Reference(JoinLinkOperations::class),
             new Reference(PendingJoinStore::class),
-            new Reference(ClientKeyFactory::class),
+            new Reference(JoinClientKeyFactoryInterface::class),
             new Reference(JoinLinkGuard::class),
             new Reference(JoinRegistrationAvailabilityInterface::class),
             new Reference('twig'),

@@ -18,7 +18,7 @@ use Nowo\JoinLinkKitBundle\Infrastructure\Symfony\Form\FormProfile;
 use Nowo\JoinLinkKitBundle\Infrastructure\Symfony\Form\JoinAcceptType;
 use Nowo\JoinLinkKitBundle\Infrastructure\Symfony\Routing\JoinLinkRouteLoader;
 use Nowo\JoinLinkKitBundle\Infrastructure\Symfony\Security\JoinLinkGuard;
-use Nowo\JoinLinkKitBundle\Infrastructure\Symfony\Web\ClientKeyFactory;
+use Nowo\JoinLinkKitBundle\Infrastructure\Symfony\Web\JoinClientKeyFactoryInterface;
 use Nowo\JoinLinkKitBundle\Infrastructure\Symfony\Web\PendingJoin;
 use Nowo\JoinLinkKitBundle\Infrastructure\Symfony\Web\PendingJoinStore;
 use Nowo\JoinLinkKitBundle\Infrastructure\Symfony\Web\SecurityHeaders;
@@ -64,7 +64,7 @@ final readonly class JoinPageController
     public function __construct(
         private JoinLinkOperations $operations,
         private PendingJoinStore $pending,
-        private ClientKeyFactory $clients,
+        private JoinClientKeyFactoryInterface $clients,
         private JoinLinkGuard $guard,
         private JoinRegistrationAvailabilityInterface $registration,
         private Environment $twig,

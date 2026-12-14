@@ -2,6 +2,7 @@
   JoinLinkKit public join page (contract 11.1, REQ-UI-003 auth scaffold on the guest layout). Variables: page
   (View\AuthPage: title, intro, error, Join form, Sign in / Create account / Open links), view (Domain JoinPreviewView
   on the preview page, null on message pages). Every preview field is host data rendered escaped; no OpenGraph tags.
+  Dates go through |nowo_join_link_date (request locale; the start without time when the preview is date-only).
 -#}
 {% extends '@NowoUiKitBundle/page/auth.html.twig' %}
 
@@ -13,7 +14,11 @@
             {% if _p.startsAt %}
                 <div>
                     <dt>{{ 'join_link_kit.page.starts_at'|trans({}, 'NowoJoinLinkKitBundle') }}</dt>
-                    <dd data-testid="join-link-kit-starts-at"><time datetime="{{ _p.startsAt|date('c') }}">{{ _p.startsAt|date('Y-m-d H:i', _p.timezone ?? false) }}{% if _p.timezone %} ({{ _p.timezone }}){% endif %}</time></dd>
+                    {% if _p.startsAtDateOnly %}
+                        <dd data-testid="join-link-kit-starts-at" data-date-only="true"><time datetime="{{ _p.startsAt|date('Y-m-d', _p.timezone ?? false) }}">{{ _p.startsAt|nowo_join_link_date(_p.timezone, true) }}</time></dd>
+                    {% else %}
+                        <dd data-testid="join-link-kit-starts-at"><time datetime="{{ _p.startsAt|date('c') }}">{{ _p.startsAt|nowo_join_link_date(_p.timezone) }}{% if _p.timezone %} ({{ _p.timezone }}){% endif %}</time></dd>
+                    {% endif %}
                 </div>
             {% endif %}
             {% for key, value in _p.extra %}
@@ -24,7 +29,7 @@
             {% endfor %}
             <div>
                 <dt>{{ 'join_link_kit.page.expires_at'|trans({}, 'NowoJoinLinkKitBundle') }}</dt>
-                <dd data-testid="join-link-kit-expires-at"><time datetime="{{ view.expiresAt|date('c') }}">{{ view.expiresAt|date('Y-m-d H:i', _p.timezone ?? false) }}</time></dd>
+                <dd data-testid="join-link-kit-expires-at"><time datetime="{{ view.expiresAt|date('c') }}">{{ view.expiresAt|nowo_join_link_date(_p.timezone) }}</time></dd>
             </div>
         </dl>
     {% endif %}

@@ -23,8 +23,10 @@ use const FILTER_VALIDATE_IP;
 /**
  * The client key of a request for the rate limiters (contract section 13.2): SHA-256 of the server-side salt and the
  * client IP (IPv6 truncated to its /64). Never stored outside the limiter cache.
+ *
+ * @internal hosts depend on {@see JoinClientKeyFactoryInterface} (autowirable); this implementation may change
  */
-final readonly class ClientKeyFactory
+final readonly class ClientKeyFactory implements JoinClientKeyFactoryInterface
 {
     /** The first 12 bytes of an IPv4-mapped IPv6 address. */
     private const MAPPED = "\0\0\0\0\0\0\0\0\0\0\xff\xff";
@@ -37,11 +39,19 @@ final readonly class ClientKeyFactory
     }
 
     /**
-     * The key of the request's client.
+     * {@inheritDoc}
      */
     public function fromRequest(Request $request): ClientKey
     {
-        return new ClientKey(hash('sha256', $this->salt . '|' . self::network($request->getClientIp())));
+        return $this->fromIp($request->getClientIp());
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public function fromIp(?string $ip): ClientKey
+    {
+        return new ClientKey(hash('sha256', $this->salt . '|' . self::network($ip)));
     }
 
     /**
