@@ -19,6 +19,8 @@ from their own controllers had to hash client IPs their own way. Scope is kept t
   `web.register_route` left null, **when** a visitor opens `/j`, **then** Sign in (and Create account when AuthKit's
   registration mode is `always`) point to AuthKit's routes, named as its default profile names them.
 - **Given** a configured `web.login_route` or `web.register_route`, **then** it wins over AuthKit's.
+- **Given** AuthKit detected but its routes not imported, **then** `/j` answers `200` without the buttons, the accept
+  answers `401` and a warning is logged (no `500`).
 - Root cause: 0.1.0 decided it in the extension's `load()`, where the container does not expose the other bundles'
   extensions, so AuthKit was never seen. 0.1.1 decides it in `ResourceProviderPass`, once every extension is loaded.
 
@@ -33,7 +35,8 @@ from their own controllers had to hash client IPs their own way. Scope is kept t
 ### US-03 — Date-only start (Priority: P2)
 
 - **Given** a `JoinPreview` with `startsAtDateOnly: true`, **when** `/j` renders, **then** the start shows the localized
-  day only (no `00:00`, no zone), read in the preview's `timezone` (else the date's own zone), `<time datetime="Y-m-d">`.
+  day only (no `00:00`, no zone): the `Y-m-d` of `startsAt` as given, never shifted into `timezone`,
+  `<time datetime="Y-m-d">`. A locale ICU refuses falls back to the plain format.
 - **Given** any date of the page, **then** it is localized in the request locale with ext-intl (`IntlDateFormatter`
   medium date, short time), `Y-m-d` / `Y-m-d H:i` without ext-intl. The new argument is last and optional (default
   false): no BC break.

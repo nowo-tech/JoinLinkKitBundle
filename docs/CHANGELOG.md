@@ -17,17 +17,21 @@ Fixes from a host application's adoption of 0.1.0. No breaking change; see [UPGR
   in `config/bundles.php`. The routes are now resolved when the container compiles (`ResourceProviderPass`), from
   AuthKit's extension or its `nowo_auth_kit.registration_mode` parameter, with the route names of AuthKit's default
   profile (`nowo_auth_kit_login` / `nowo_auth_kit_register` unless renamed). Configured routes still win. Tested with
-  AuthKit registered before and after the bundle.
+  AuthKit registered before and after the bundle. A sign-in / sign-up route that does not exist (AuthKit installed, its
+  routes not imported) hides the button, keeps the `401` page for the accept and logs a warning (channel
+  `join_link_kit`) instead of answering `500`.
 - **Date-only starts showed `00:00`**: the join page printed every date as `Y-m-d H:i`. Dates now go through the new
   Twig filter `|nowo_join_link_date`, localized in the request locale with ext-intl (`IntlDateFormatter` medium date and
-  short time; `Y-m-d` / `Y-m-d H:i` without ext-intl), in the preview's `timezone` as before.
+  short time; `Y-m-d` / `Y-m-d H:i` without ext-intl or for a locale ICU refuses), in the preview's `timezone` as
+  before.
 
 ### Added
 
-- `JoinPreview::$startsAtDateOnly` (last constructor argument, default `false`): the start is a calendar day, shown
-  without time and zone, `<time datetime="Y-m-d">`.
+- `JoinPreview::$startsAtDateOnly` (last constructor argument, default `false`): the start is a calendar day, its
+  `Y-m-d` as given (never shifted into `timezone`), shown without time and zone, `<time datetime="Y-m-d">`.
 - `JoinClientKeyFactoryInterface` (`Infrastructure\Symfony\Web`, autowirable): `fromRequest(Request)` and
-  `fromIp(?string)` return the pages' rate-limit `ClientKey`, so a host's own controllers share the pages' limiter
+  `fromIp(?string)` (only an address resolved like `Request::getClientIp()`, never a raw `X-Forwarded-For`) return the
+  pages' rate-limit `ClientKey`, so a host's own controllers share the pages' limiter
   buckets. `ClientKeyFactory` implements it and stays internal; the join page controller depends on the interface.
 - [RECIPE.md](RECIPE.md): what the recipe installs, the manual steps while it is not on `symfony/recipes-contrib`
   (Flex's auto-generated recipe only registers the bundle and drops `declare(strict_types=1);` from `bundles.php`), and

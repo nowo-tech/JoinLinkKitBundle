@@ -112,11 +112,12 @@ your application ([PRIVACY.md](PRIVACY.md#what-the-preview-shows)). Extra keys a
 default domain.
 
 A resource that happens on a day rather than at a time (an all-day event, a deadline) passes
-`startsAtDateOnly: true`: the page shows the localized day alone instead of `00:00`. The day is read in `timezone` when
-set, else in the zone of `startsAt`, so build the date in the zone of the day:
+`startsAtDateOnly: true`: the page shows the localized day alone instead of `00:00`. The day is the `Y-m-d` of
+`startsAt` as you built it; it is never converted into `timezone` (a UTC midnight stays the same day in
+`America/New_York`):
 
 ```php
-new JoinPreview($plan->title(), new \DateTimeImmutable($plan->day(), new \DateTimeZone('Europe/Madrid')), 'Europe/Madrid', startsAtDateOnly: true);
+new JoinPreview($plan->title(), new \DateTimeImmutable($plan->day()), 'Europe/Madrid', startsAtDateOnly: true);
 ```
 
 ### DDD / hexagonal host
@@ -242,7 +243,8 @@ public function preview(Request $request): JsonResponse
 ```
 
 `fromRequest(Request)` uses `Request::getClientIp()` (your trusted proxies apply); `fromIp(?string)` takes an address
-you already resolved (null or a non-IP: the shared `unknown` bucket). The key is opaque: keep it out of your storage and
+you already resolved with your trusted proxies applied, like `Request::getClientIp()` (null or a non-IP: the shared
+`unknown` bucket); never pass a raw `X-Forwarded-For` header, which the client controls. The key is opaque: keep it out of your storage and
 logs. The class behind the interface (`ClientKeyFactory`) is internal.
 
 ## The join pages
@@ -283,7 +285,8 @@ asks the visitor to open the link again. Symfony's default `migrate` keeps it.
 
 No code dependency. When AuthKit is registered, the login and register routes default to AuthKit's (the route names of
 its default profile: `nowo_auth_kit_login` and `nowo_auth_kit_register` unless renamed), whatever the order of the
-bundles in `config/bundles.php` (decided when the container compiles), and Create account shows only when the container parameter `nowo_auth_kit.registration_mode`
+bundles in `config/bundles.php` (decided when the container compiles). If AuthKit is installed but its routes are not
+imported, the buttons are hidden (the accept answers `401`) and a warning is logged instead of an error page; and Create account shows only when the container parameter `nowo_auth_kit.registration_mode`
 is `always` (not in `invite_only`, `first_user_only` or `disabled`): **a join link never opens registration**. Set
 `web.login_route` / `web.register_route` for another sign-in, or `web.registration_availability` for your own rule
 (`JoinRegistrationAvailabilityInterface::canSelfRegister()`). Without any login route the page asks the visitor to sign

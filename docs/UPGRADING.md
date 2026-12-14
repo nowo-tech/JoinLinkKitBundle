@@ -17,7 +17,7 @@ No breaking change and no schema change.
 - **AuthKit hosts**: with `web.login_route` / `web.register_route` unset, the join page now links to AuthKit's sign-in
   and sign-up routes (0.1.0 never detected AuthKit). If you set them by hand only to work around that, you can remove
   them. If AuthKit is installed but you sign in elsewhere, set `web.login_route` (and `web.register_route`) to your own
-  routes: AuthKit's routes must be imported for the defaults to work.
+  routes: without AuthKit's routes imported the buttons stay hidden and a warning is logged.
 - **Join page dates** are localized in the request locale (with ext-intl) instead of `Y-m-d H:i`. A host template
   override of `join.html.twig` keeps its own formatting; to adopt the new one, use `|nowo_join_link_date`
   ([TEMPLATES.md](TEMPLATES.md#template-and-data-blocks)).
