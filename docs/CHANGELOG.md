@@ -7,6 +7,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-14
+
+First release: expiring, revocable join links with hashed shown-once tokens, use limits, minimal preview, atomic accept through a host grant port, public /j pages, purge, GDPR forget/export and a contract test kit. See [UPGRADING](https://github.com/nowo-tech/JoinLinkKitBundle/blob/v0.1.0/docs/UPGRADING.md#to-010).
+
 First release (0.1.0): core, PHP operations and the public join pages. The manage UI, the JSON API v1 and QR codes are
 planned for 0.2.0 ([ROADMAP.md](ROADMAP.md)). Design and owner answers: [CONTRACT.md](CONTRACT.md).
 
