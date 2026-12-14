@@ -1065,7 +1065,7 @@
         },
         {
             "name": "nowo-tech/join-link-kit-bundle",
-            "version": "dev-feat/0.1.0",
+            "version": "dev-main",
             "dist": {
                 "type": "path",
                 "url": "/var/join-link-kit-bundle",
