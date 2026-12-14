@@ -7,6 +7,36 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+Fixes from a host application's adoption of 0.1.0. No breaking change; see [UPGRADING](UPGRADING.md#to-011).
+
+### Fixed
+
+- **AuthKit sign-in / sign-up on `/j`**: with `web.login_route` / `web.register_route` left null, the join page showed
+  "Sign in to join." without buttons although AuthKit was installed. The bundle looked for AuthKit while its own
+  extension loaded, where the other bundles' extensions are not visible, so AuthKit was never found whatever the order
+  in `config/bundles.php`. The routes are now resolved when the container compiles (`ResourceProviderPass`), from
+  AuthKit's extension or its `nowo_auth_kit.registration_mode` parameter, with the route names of AuthKit's default
+  profile (`nowo_auth_kit_login` / `nowo_auth_kit_register` unless renamed). Configured routes still win. Tested with
+  AuthKit registered before and after the bundle.
+- **Date-only starts showed `00:00`**: the join page printed every date as `Y-m-d H:i`. Dates now go through the new
+  Twig filter `|nowo_join_link_date`, localized in the request locale with ext-intl (`IntlDateFormatter` medium date and
+  short time; `Y-m-d` / `Y-m-d H:i` without ext-intl), in the preview's `timezone` as before.
+
+### Added
+
+- `JoinPreview::$startsAtDateOnly` (last constructor argument, default `false`): the start is a calendar day, shown
+  without time and zone, `<time datetime="Y-m-d">`.
+- `JoinClientKeyFactoryInterface` (`Infrastructure\Symfony\Web`, autowirable): `fromRequest(Request)` and
+  `fromIp(?string)` return the pages' rate-limit `ClientKey`, so a host's own controllers share the pages' limiter
+  buckets. `ClientKeyFactory` implements it and stays internal; the join page controller depends on the interface.
+- [RECIPE.md](RECIPE.md): what the recipe installs, the manual steps while it is not on `symfony/recipes-contrib`
+  (Flex's auto-generated recipe only registers the bundle and drops `declare(strict_types=1);` from `bundles.php`), and
+  the submission steps. `FlexRecipeTest` keeps the recipe valid against the configuration tree and the route loader.
+
+### Changed
+
+- Development image: PHP `intl` with full ICU data, so the localized dates are tested.
+
 ## [0.1.0] - 2026-12-14
 
 First release: expiring, revocable join links with hashed shown-once tokens, use limits, minimal preview, atomic accept through a host grant port, public /j pages, purge, GDPR forget/export and a contract test kit. See [UPGRADING](https://github.com/nowo-tech/JoinLinkKitBundle/blob/v0.1.0/docs/UPGRADING.md#to-010).

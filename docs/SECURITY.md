@@ -121,8 +121,9 @@ with `===` in PHP (REQ-SEC-006).
 The bundle holds no secret key. SHA-256 is used for token lookup and for the client keys of the rate limiter. The
 limiter key is `SHA-256(rate_limit.ip_salt | client IP)`, IPv6 reduced to its /64; the salt defaults to
 `%kernel.secret%` and the key only lives in the cache pool. An IPv4-mapped IPv6 address (`::ffff:a.b.c.d`) is keyed by
-its IPv4, so a dual-stack listener does not give one client two buckets. Randomness is `random_bytes()`. No `.env`
-setting.
+its IPv4, so a dual-stack listener does not give one client two buckets. Hosts derive the same key through
+`JoinClientKeyFactoryInterface` instead of hashing IPs their own way (an unsalted or differently salted hash would split
+or weaken the buckets). Randomness is `random_bytes()`. No `.env` setting.
 
 The `miss` limiter is defence in depth, not the guessing control: it slows one client that walks many wrong tokens
 and keeps that noise out of the database, but an attacker with many addresses gets many buckets. Guessing stays out of

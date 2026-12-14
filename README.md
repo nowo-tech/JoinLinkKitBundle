@@ -73,9 +73,10 @@ Planned for 0.2.0 ([ROADMAP.md](docs/ROADMAP.md)): a manage UI, a JSON API v1 an
 composer require nowo-tech/join-link-kit-bundle
 ```
 
-With Symfony Flex the recipe registers the bundle, writes `config/packages/nowo_join_link_kit.yaml` and imports the
-routes. Create the three bundle tables with your migrations or the Doctrine schema tool, allow the join paths in
-`access_control`, write a provider ([docs/INSTALLATION.md](docs/INSTALLATION.md)), then:
+The recipe registers the bundle, writes `config/packages/nowo_join_link_kit.yaml` and imports the routes; until it is
+published on `symfony/recipes-contrib`, Flex only registers the bundle and you copy the two files yourself
+([docs/RECIPE.md](docs/RECIPE.md)). Create the three bundle tables with your migrations or the Doctrine schema tool,
+allow the join paths in `access_control`, write a provider ([docs/INSTALLATION.md](docs/INSTALLATION.md)), then:
 
 ```bash
 bin/console nowo:join-link-kit:list board 42
@@ -158,6 +159,7 @@ per checkout and printed by `make -C demo/symfony8 users`. Run it with `make -C 
 ## Documentation
 
 - [Installation](docs/INSTALLATION.md)
+- [Flex recipe](docs/RECIPE.md)
 - [Configuration](docs/CONFIGURATION.md)
 - [Usage](docs/USAGE.md)
 - [Contributing](docs/CONTRIBUTING.md)

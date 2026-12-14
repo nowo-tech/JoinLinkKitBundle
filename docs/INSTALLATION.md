@@ -34,9 +34,14 @@ none of the page packages.
 
 ## Register the bundle
 
-Flex does it for you. Without Flex, add the bundle to `config/bundles.php`:
+Flex adds the bundle to `config/bundles.php` (until the recipe is published, Flex's auto-generated recipe rewrites the
+file without `declare(strict_types=1);`: put it back if your project uses it). Without Flex, add the bundle yourself:
 
 ```php
+<?php
+
+declare(strict_types=1);
+
 return [
     // ...
     Doctrine\Bundle\DoctrineBundle\DoctrineBundle::class => ['all' => true],
@@ -52,8 +57,13 @@ when unset), so your schema tool and your migrations see the tables.
 
 The recipe (`.symfony/recipe/nowo-tech/join-link-kit-bundle/0.1/`) registers `Nowo\JoinLinkKitBundle\NowoJoinLinkKitBundle`
 for all environments, copies `config/packages/nowo_join_link_kit.yaml` (the defaults, commented) and
-`config/routes/nowo_join_link_kit.yaml` (the routes import), and prints the next steps. Without Flex, create the files
-yourself; every configuration key is optional ([CONFIGURATION.md](CONFIGURATION.md)).
+`config/routes/nowo_join_link_kit.yaml` (the routes import), and prints the next steps.
+
+**Until the recipe is published on `symfony/recipes-contrib`, Flex only registers the bundle** (its auto-generated
+recipe): create `config/packages/nowo_join_link_kit.yaml` (optional, every key has a default,
+[CONFIGURATION.md](CONFIGURATION.md)) and `config/routes/nowo_join_link_kit.yaml` (required for the pages,
+[Routes and access control](#routes-and-access-control)) yourself. [RECIPE.md](RECIPE.md) has the copy commands and the
+publishing steps.
 
 ## Supported databases
 

@@ -144,7 +144,8 @@ Each takes `enabled` (false switches that limiter off), `policy` (`sliding_windo
 `limit` (1 to 100 000) and `interval` (`<n> second|minute|hour|day`, plural allowed). The client key is the SHA-256 of
 `ip_salt`, a separator and the client IP (IPv6 reduced to its /64); it only lives in the cache pool. Behind a proxy,
 configure Symfony's trusted proxies so the real client IP is used. A refused call answers `429` with `Retry-After`
-(`RATE_001`).
+(`RATE_001`). Your own controllers get the same key from the autowirable `JoinClientKeyFactoryInterface`
+([USAGE.md](USAGE.md#client-keys-for-your-own-controllers)).
 
 ## Web pages
 
@@ -153,7 +154,7 @@ configure Symfony's trusted proxies so the real client IP is used. A refused cal
 | `enabled` | `true` | The public pages; false registers no route and needs none of the page packages |
 | `path_prefix` | `/j` | Prefix of the three routes; also the parameter `nowo_join_link_kit.web_path` |
 | `pending_ttl` | `PT1H` | How long the session keeps the opened link (`GET /j/{token}` to the Join click) |
-| `login_route`, `register_route` | `null` | Route names of the sign-in and sign-up pages; AuthKit's when AuthKit is registered, else the button is hidden (no login route: the accept answers `401`) |
+| `login_route`, `register_route` | `null` | Route names of the sign-in and sign-up pages. Null: AuthKit's when AuthKit is registered (the route names of its default profile, `nowo_auth_kit_login` / `nowo_auth_kit_register` unless renamed), decided when the container compiles, whatever the order of the bundles in `config/bundles.php`; else the button is hidden (no login route: the accept answers `401`) |
 | `layout` | `null` | Twig layout wrapped around the pages ([TEMPLATES.md](TEMPLATES.md)) |
 | `registration_availability` | `null` | Service deciding whether Create account is shown. Default: AuthKit's `nowo_auth_kit.registration_mode` (only `always` allows it), else always available |
 
