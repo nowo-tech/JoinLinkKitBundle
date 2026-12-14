@@ -124,7 +124,7 @@ users:
 release-check: update-bundle test verify
 
 # REQ-DEMO-013: Playwright in the official image (no Node on the host); the demo must be up (make up).
-PLAYWRIGHT_IMAGE ?= mcr.microsoft.com/playwright:v1.64.0-jammy
+PLAYWRIGHT_IMAGE ?= mcr.microsoft.com/playwright:v1.66.0-jammy
 
 test-e2e: verify
 	@$(COMPOSE) exec -T $(SERVICE_PHP) php bin/console app:demo:boards --reset --no-interaction >/dev/null
