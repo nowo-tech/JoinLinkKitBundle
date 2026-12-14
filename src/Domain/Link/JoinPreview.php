@@ -26,6 +26,8 @@ final readonly class JoinPreview
      * @param string|null $subtitle up to 160 characters
      * @param string|null $imagePath same-origin absolute path (`/…`, no `//`, no backslash)
      * @param array<string, scalar> $extra up to 8 entries, keys `[a-z][a-z0-9_]{0,31}`, values up to 160 characters
+     * @param bool $startsAtDateOnly `$startsAt` is a calendar date (an all-day resource): its `Y-m-d` as given, shown
+     *                               without the time and never converted into `$timezone`
      *
      * @throws InvalidValueException
      */
@@ -36,6 +38,7 @@ final readonly class JoinPreview
         public ?string $subtitle = null,
         public ?string $imagePath = null,
         public array $extra = [],
+        public bool $startsAtDateOnly = false,
     ) {
         if (!self::text($title, 120) || $title === '') {
             throw new InvalidValueException('Invalid preview title.');

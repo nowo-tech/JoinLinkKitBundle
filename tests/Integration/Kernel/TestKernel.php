@@ -11,6 +11,7 @@ use Nowo\JoinLinkKitBundle\NowoJoinLinkKitBundle;
 use Nowo\JoinLinkKitBundle\Tests\Fixtures\Application\RecordingAuditSink;
 use Nowo\JoinLinkKitBundle\Tests\Fixtures\Application\RecordingLogger;
 use Nowo\JoinLinkKitBundle\Tests\Fixtures\Application\TaggedProcessors;
+use Nowo\JoinLinkKitBundle\Tests\Fixtures\AuthKit\FakeAuthKitBundle;
 use Nowo\JoinLinkKitBundle\Tests\Fixtures\Host\BoardProvider;
 use Nowo\JoinLinkKitBundle\Tests\Fixtures\Host\HostHooks;
 use Nowo\JoinLinkKitBundle\Tests\Fixtures\Host\OwnerAccessChecker;
@@ -56,7 +57,7 @@ final class TestKernel extends Kernel
 
     /**
      * @param array<string, mixed> $bundleConfig `nowo_join_link_kit` configuration (merged over the host defaults)
-     * @param array<string, bool> $features web (pages), host_templates (project dir with templates/bundles/NowoJoinLinkKitBundle), no_csrf (with web: form CSRF off), auditkit (synthetic recorder), authkit (parameter nowo_auth_kit.registration_mode), scheduler, no_security, quiet, no_debug
+     * @param array<string, bool> $features web (pages), host_templates (project dir with templates/bundles/NowoJoinLinkKitBundle), no_csrf (with web: form CSRF off), auditkit (synthetic recorder), authkit (parameter nowo_auth_kit.registration_mode), authkit_first / authkit_last (a stand-in AuthKit bundle registered before / after this bundle, with its sign-in and sign-up routes), scheduler, no_security, quiet, no_debug
      * @param 'ddd'|'first'|'named'|'standard' $host
      */
     public function __construct(
@@ -74,6 +75,9 @@ final class TestKernel extends Kernel
         if (!$this->feature('no_security')) {
             yield new SecurityBundle();
         }
+        if ($this->feature('authkit_first')) {
+            yield new FakeAuthKitBundle();
+        }
         if ($this->feature('web')) {
             yield new TwigBundle();
             yield new TwigExtraBundle();
@@ -81,6 +85,9 @@ final class TestKernel extends Kernel
             yield new NowoFormKitBundle();
         }
         yield new NowoJoinLinkKitBundle();
+        if ($this->feature('authkit_last')) {
+            yield new FakeAuthKitBundle();
+        }
     }
 
     public function getProjectDir(): string
@@ -119,6 +126,10 @@ final class TestKernel extends Kernel
         $routes->import('.', 'nowo_join_link_kit');
         $routes->add('app_login', '/login')->controller('kernel::hostPage');
         $routes->add('app_register', '/register')->controller('kernel::hostPage');
+        if ($this->feature('authkit_first') || $this->feature('authkit_last')) {
+            $routes->add('nowo_auth_kit_login', '/auth/login')->controller('kernel::hostPage');
+            $routes->add('host_sign_up', '/auth/sign-up')->controller('kernel::hostPage');
+        }
     }
 
     protected function build(ContainerBuilder $container): void

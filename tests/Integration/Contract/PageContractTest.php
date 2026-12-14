@@ -14,16 +14,23 @@ use Nowo\JoinLinkKitBundle\Domain\Link\JoinPreviewView;
 use Nowo\JoinLinkKitBundle\Domain\Model\JoinLinkId;
 use Nowo\JoinLinkKitBundle\Infrastructure\Symfony\Form\FormProfile;
 use Nowo\JoinLinkKitBundle\Infrastructure\Symfony\Form\JoinAcceptType;
+use Nowo\JoinLinkKitBundle\Infrastructure\Symfony\Twig\JoinLinkTwigExtension;
+use Nowo\JoinLinkKitBundle\Infrastructure\Symfony\Web\PendingJoinStore;
 use Nowo\UiKitBundle\Test\PageContractTestCase;
 use Nowo\UiKitBundle\Test\PageFixture;
 use Nowo\UiKitBundle\View\AuthPage;
 use Nowo\UiKitBundle\View\Label;
 use Nowo\UiKitBundle\View\Link;
+use Symfony\Component\Clock\MockClock;
 use Symfony\Component\Form\Extension\Csrf\CsrfExtension;
 use Symfony\Component\Form\Forms;
 use Symfony\Component\Form\FormView;
+use Symfony\Component\HttpFoundation\RequestStack;
+use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
+use Symfony\Component\Routing\RequestContext;
 use Symfony\Component\Security\Csrf\CsrfToken;
 use Symfony\Component\Security\Csrf\CsrfTokenManagerInterface;
+use Twig\Environment;
 
 use function dirname;
 
@@ -64,6 +71,13 @@ final class PageContractTest extends PageContractTestCase
             bundle: FormProfile::DOMAIN,
             documentTitle: self::label('page.document_title'),
         ), 'view' => self::view(true)]);
+        yield 'preview (date-only start)' => new PageFixture(self::TEMPLATE, ['page' => new AuthPage(
+            'Saturday walk',
+            intro: 'A shared board',
+            links: [new Link(self::label('page.sign_in'), '/login?_target_path=/j')],
+            bundle: FormProfile::DOMAIN,
+            documentTitle: self::label('page.document_title'),
+        ), 'view' => self::view(false, true)]);
         foreach (['revoked', 'expired', 'used_up'] as $reason) {
             yield 'gone (' . $reason . ')' => new PageFixture(self::TEMPLATE, ['page' => new AuthPage(self::label('page.gone.title'), intro: self::label('page.gone.' . $reason), bundle: FormProfile::DOMAIN), 'view' => null]);
         }
@@ -73,6 +87,32 @@ final class PageContractTest extends PageContractTestCase
         foreach (['not_found', 'rate_limited', 'conflict'] as $message) {
             yield 'message (' . $message . ')' => new PageFixture(self::TEMPLATE, ['page' => new AuthPage(self::label('page.' . $message . '.title'), intro: self::label('page.' . $message . '.intro'), bundle: FormProfile::DOMAIN), 'view' => null]);
         }
+    }
+
+    /**
+     * The bundle's Twig extension (the `|nowo_join_link_date` filter of the preview).
+     */
+    protected function configureTwig(Environment $twig): void
+    {
+        $router = new class implements UrlGeneratorInterface {
+            public function setContext(RequestContext $context): void
+            {
+            }
+
+            public function getContext(): RequestContext
+            {
+                return new RequestContext();
+            }
+
+            /**
+             * @param array<string, mixed> $parameters
+             */
+            public function generate(string $name, array $parameters = [], int $referenceType = self::ABSOLUTE_PATH): string
+            {
+                return '/j';
+            }
+        };
+        $twig->addExtension(new JoinLinkTwigExtension(new RequestStack(), new PendingJoinStore(new MockClock()), $router));
     }
 
     protected static function templatePaths(): array
@@ -114,12 +154,12 @@ final class PageContractTest extends PageContractTestCase
     /**
      * The preview of the fixture link.
      */
-    private static function view(bool $member): JoinPreviewView
+    private static function view(bool $member, bool $dateOnly = false): JoinPreviewView
     {
         $utc = new DateTimeZone('UTC');
 
         return new JoinPreviewView(
-            new JoinPreview('Saturday walk', new DateTimeImmutable('2026-12-20 09:30', $utc), 'Europe/Madrid', 'A shared board', '/img/walk.jpg', ['meeting_point' => 'Main square']),
+            new JoinPreview('Saturday walk', new DateTimeImmutable('2026-12-20 09:30', $utc), 'Europe/Madrid', 'A shared board', '/img/walk.jpg', ['meeting_point' => 'Main square'], $dateOnly),
             new JoinLinkId(self::LINK),
             new DateTimeImmutable('2026-12-21 10:00', $utc),
             true,

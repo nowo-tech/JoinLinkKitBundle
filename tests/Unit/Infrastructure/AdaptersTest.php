@@ -42,6 +42,7 @@ use Nowo\JoinLinkKitBundle\Infrastructure\Symfony\Security\JoinLinkGuard;
 use Nowo\JoinLinkKitBundle\Infrastructure\Symfony\Security\OpenRegistrationAvailability;
 use Nowo\JoinLinkKitBundle\Infrastructure\Symfony\Security\SecurityActorResolver;
 use Nowo\JoinLinkKitBundle\Infrastructure\Symfony\Web\ClientKeyFactory;
+use Nowo\JoinLinkKitBundle\Infrastructure\Symfony\Web\JoinClientKeyFactoryInterface;
 use Nowo\JoinLinkKitBundle\Infrastructure\Symfony\Web\PendingJoinStore;
 use Nowo\JoinLinkKitBundle\Tests\Fixtures\Application\RecordingLogger;
 use Nowo\JoinLinkKitBundle\Tests\Fixtures\Host\BoardProvider;
@@ -162,7 +163,7 @@ final class AdaptersTest extends TestCase
     #[Test]
     public function clientKeysHashTheNetwork(): void
     {
-        $keys = new ClientKeyFactory('salt');
+        $keys = self::clientKeys('salt');
         $v4   = $keys->fromRequest(Request::create('/', server: ['REMOTE_ADDR' => '203.0.113.7']));
         self::assertSame(hash('sha256', 'salt|203.0.113.7'), $v4->value);
         $a = $keys->fromRequest(Request::create('/', server: ['REMOTE_ADDR' => '2001:db8:1:2:aaaa::1']));
@@ -173,6 +174,9 @@ final class AdaptersTest extends TestCase
         self::assertSame($v4->value, $keys->fromRequest(Request::create('/', server: ['REMOTE_ADDR' => '::ffff:203.0.113.7']))->value, 'an IPv4-mapped address buckets by its IPv4');
         self::assertNotSame($v4->value, $keys->fromRequest(Request::create('/', server: ['REMOTE_ADDR' => '::ffff:203.0.113.8']))->value);
         self::assertNotSame($v4->value, (new ClientKeyFactory('other'))->fromRequest(Request::create('/', server: ['REMOTE_ADDR' => '203.0.113.7']))->value);
+        self::assertSame($v4->value, $keys->fromIp('203.0.113.7')->value, 'the public helper matches the pages');
+        self::assertSame($a->value, $keys->fromIp('2001:db8:1:2:cccc::5')->value);
+        self::assertSame(hash('sha256', 'salt|unknown'), $keys->fromIp(null)->value);
     }
 
     #[Test]
@@ -279,5 +283,13 @@ final class AdaptersTest extends TestCase
         self::assertSame('b1', $link->resourceId);
         self::assertSame($link, (new JoinLinkAcceptance('a1', $link, 'carol', 'joined', $now))->link);
         self::assertSame(3, (new JoinLinkResourceLock('board', 'b1', 3))->version);
+    }
+
+    /**
+     * The client key factory behind its public interface.
+     */
+    private static function clientKeys(string $salt): JoinClientKeyFactoryInterface
+    {
+        return new ClientKeyFactory($salt);
     }
 }

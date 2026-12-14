@@ -9,6 +9,7 @@
   - [Registration](#registration)
   - [Provider rules](#provider-rules)
 - [Issuing and managing links](#issuing-and-managing-links)
+  - [Client keys for your own controllers](#client-keys-for-your-own-controllers)
 - [The join pages](#the-join-pages)
   - [Host banner](#host-banner)
   - [With AuthKit](#with-authkit)
@@ -103,11 +104,21 @@ final class BoardJoinProvider extends AbstractJoinResourceProvider
 ```
 
 `JoinPreview` (`title` up to 120 characters, optional `startsAt`, IANA `timezone`, `subtitle` up to 160, same-origin
-`imagePath`, up to 8 `extra` scalars with keys `[a-z][a-z0-9_]{0,31}` and values up to 160 characters) has no slot for
+`imagePath`, up to 8 `extra` scalars with keys `[a-z][a-z0-9_]{0,31}` and values up to 160 characters, and
+`startsAtDateOnly`) has no slot for
 members, counts, e-mails or ids on purpose. Everything in it is shown to anyone holding the link and is rendered
 escaped. Do not put personal data in it (an organiser's full name, a home address) unless that is a documented choice of
 your application ([PRIVACY.md](PRIVACY.md#what-the-preview-shows)). Extra keys are translated with `|trans` in your
 default domain.
+
+A resource that happens on a day rather than at a time (an all-day event, a deadline) passes
+`startsAtDateOnly: true`: the page shows the localized day alone instead of `00:00`. The day is the `Y-m-d` of
+`startsAt` as you built it; it is never converted into `timezone` (a UTC midnight stays the same day in
+`America/New_York`):
+
+```php
+new JoinPreview($plan->title(), new \DateTimeImmutable($plan->day()), 'Europe/Madrid', startsAtDateOnly: true);
+```
 
 ### DDD / hexagonal host
 
@@ -215,6 +226,27 @@ Build a token for `preview` / `accept` from a string with `PresentedToken::fromT
 never reaches the database and counts as a miss. Pass a `ClientKey` (SHA-256 of a salted client IP) to apply the
 per-client limits; the join pages build it for you.
 
+### Client keys for your own controllers
+
+Autowire `Nowo\JoinLinkKitBundle\Infrastructure\Symfony\Web\JoinClientKeyFactoryInterface` to get the key exactly as the
+join pages derive it (SHA-256 of `rate_limit.ip_salt` and the client IP, an IPv4-mapped address as IPv4, IPv6 reduced
+to its /64), so your requests share the pages' limiter buckets:
+
+```php
+public function __construct(private JoinLinkOperations $joins, private JoinClientKeyFactoryInterface $clientKeys) {}
+
+public function preview(Request $request): JsonResponse
+{
+    $view = $this->joins->preview(PresentedToken::fromToken((string) $request->getPayload()->get('token')), $this->getUser(), $this->clientKeys->fromRequest($request));
+    // ...
+}
+```
+
+`fromRequest(Request)` uses `Request::getClientIp()` (your trusted proxies apply); `fromIp(?string)` takes an address
+you already resolved with your trusted proxies applied, like `Request::getClientIp()` (null or a non-IP: the shared
+`unknown` bucket); never pass a raw `X-Forwarded-For` header, which the client controls. The key is opaque: keep it out of your storage and
+logs. The class behind the interface (`ClientKeyFactory`) is internal.
+
 ## The join pages
 
 On by default (`web.enabled`); the three routes are imported with `resource: . type: nowo_join_link_kit`
@@ -251,8 +283,10 @@ asks the visitor to open the link again. Symfony's default `migrate` keeps it.
 
 ### With AuthKit
 
-No code dependency. When AuthKit is registered, the login and register routes default to `nowo_auth_kit_login` and
-`nowo_auth_kit_register`, and Create account shows only when the container parameter `nowo_auth_kit.registration_mode`
+No code dependency. When AuthKit is registered, the login and register routes default to AuthKit's (the route names of
+its default profile: `nowo_auth_kit_login` and `nowo_auth_kit_register` unless renamed), whatever the order of the
+bundles in `config/bundles.php` (decided when the container compiles). If AuthKit is installed but its routes are not
+imported, the buttons are hidden (the accept answers `401`) and a warning is logged instead of an error page; and Create account shows only when the container parameter `nowo_auth_kit.registration_mode`
 is `always` (not in `invite_only`, `first_user_only` or `disabled`): **a join link never opens registration**. Set
 `web.login_route` / `web.register_route` for another sign-in, or `web.registration_availability` for your own rule
 (`JoinRegistrationAvailabilityInterface::canSelfRegister()`). Without any login route the page asks the visitor to sign
@@ -463,5 +497,6 @@ and a translation key `join_link_kit.error.<code>`; messages are static.
 A host with its own API (or its own pages, with `web.enabled: false`) calls `JoinLinkOperations` from its controllers
 and maps the exceptions to its error format: `issue` and `revoke` for the owner's endpoints, `preview` and `accept` for
 the joiner's. Keep the token out of URLs you log: take it from a request body. Convert your request into a
-`PresentedToken::fromToken()` and a `ClientKey` (SHA-256 of a salted IP) yourself. The JSON API v1 of the bundle itself
+`PresentedToken::fromToken()` and a `ClientKey` from `JoinClientKeyFactoryInterface`
+([client keys](#client-keys-for-your-own-controllers)). The JSON API v1 of the bundle itself
 arrives in 0.2.0 ([ROADMAP.md](ROADMAP.md)).

@@ -9,9 +9,11 @@ RUN apk add --no-cache \
     libpq
 
 # pdo_mysql / pdo_pgsql: Database suite on the MySQL, MariaDB and PostgreSQL services (make test-with-db, REQ-TEST-005)
-RUN apk add --no-cache --virtual .pg-build postgresql-dev \
-    && docker-php-ext-install -j2 zip pdo_mysql pdo_pgsql \
-    && apk del .pg-build
+# intl: the localized dates of the join page (IntlDateFormatter; the fallback without intl is tested too)
+RUN apk add --no-cache icu-libs icu-data-full \
+    && apk add --no-cache --virtual .ext-build postgresql-dev icu-dev \
+    && docker-php-ext-install -j2 zip pdo_mysql pdo_pgsql intl \
+    && apk del .ext-build
 
 # PCOV for code coverage
 RUN apk add --no-cache $PHPIZE_DEPS \

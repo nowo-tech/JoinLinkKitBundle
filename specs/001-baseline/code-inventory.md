@@ -119,6 +119,7 @@ translation catalogues; `src/Testing` ships with the package and counts as produ
 | `src/Infrastructure/Symfony/Security/SecurityActorResolver.php` | Access | FR-ISSUE-001, FR-ACCEPT-001 |
 | `src/Infrastructure/Symfony/Twig/JoinLinkTwigExtension.php` | Web pages | FR-WEB-001 |
 | `src/Infrastructure/Symfony/Web/ClientKeyFactory.php` | Rate limits | FR-RATE-001 |
+| `src/Infrastructure/Symfony/Web/JoinClientKeyFactoryInterface.php` | Rate limits (public client key, 0.1.1) | FR-RATE-001 |
 | `src/Infrastructure/Symfony/Web/PendingJoin.php` | Web pages | FR-WEB-001 |
 | `src/Infrastructure/Symfony/Web/PendingJoinStore.php` | Web pages | FR-WEB-001 |
 | `src/Infrastructure/Symfony/Web/RouterJoinUrlGenerator.php` | Web pages | FR-WEB-001 |

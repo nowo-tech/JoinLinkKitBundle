@@ -33,8 +33,9 @@ src/Infrastructure/Doctrine/ read-only entities JoinLink / JoinLinkAcceptance / 
 src/Infrastructure/Support/ UuidV7IdGenerator, SymfonyJoinRateLimiter, PsrLogAuditSink, NullJoinUrlGenerator
 src/Infrastructure/Symfony/ Command (console), Security (guard, checkers, actor resolver, registration availability),
                             Event (access check), Attribute, Controller + Form + Routing + Web + Twig (the join pages:
-                            JoinPageController, JoinAcceptType, route loader, session store, client key, headers, Twig
-                            function), DependencyInjection (config tree, services, compiler passes)
+                            JoinPageController, JoinAcceptType, route loader, session store, client key and its
+                            public JoinClientKeyFactoryInterface, headers, Twig function and date filter),
+                            DependencyInjection (config tree, services, compiler passes)
 src/Bridge/AuditKit/        AuditKitJoinLinkAuditSink
 src/Bridge/AuthKit/         AuthKitRegistrationAvailability
 src/Bridge/Monolog/         RedactJoinTokensProcessor

@@ -2,12 +2,30 @@
 
 ## Table of contents
 
+- [To 0.1.1](#to-011)
 - [To 0.1.0](#to-010)
   - [First release](#first-release)
   - [Tables](#tables)
   - [Configuration](#configuration)
   - [Breaking changes](#breaking-changes)
 - [Planned: to 0.2.0](#planned-to-020)
+
+## To 0.1.1
+
+No breaking change and no schema change.
+
+- **AuthKit hosts**: with `web.login_route` / `web.register_route` unset, the join page now links to AuthKit's sign-in
+  and sign-up routes (0.1.0 never detected AuthKit). If you set them by hand only to work around that, you can remove
+  them. If AuthKit is installed but you sign in elsewhere, set `web.login_route` (and `web.register_route`) to your own
+  routes: without AuthKit's routes imported the buttons stay hidden and a warning is logged.
+- **Join page dates** are localized in the request locale (with ext-intl) instead of `Y-m-d H:i`. A host template
+  override of `join.html.twig` keeps its own formatting; to adopt the new one, use `|nowo_join_link_date`
+  ([TEMPLATES.md](TEMPLATES.md#template-and-data-blocks)).
+- **Date-only resources**: pass `startsAtDateOnly: true` to `JoinPreview` to show the day without `00:00`.
+- **Own controllers**: replace your own IP hashing with `JoinClientKeyFactoryInterface`
+  ([USAGE.md](USAGE.md#client-keys-for-your-own-controllers)); `ClientKeyFactory` is internal.
+- **Flex**: the recipe is not published yet; if your install has no `config/packages/nowo_join_link_kit.yaml` or
+  `config/routes/nowo_join_link_kit.yaml`, follow [RECIPE.md](RECIPE.md#without-the-published-recipe).
 
 ## To 0.1.0
 

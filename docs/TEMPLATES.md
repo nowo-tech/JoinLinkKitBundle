@@ -40,13 +40,18 @@ Namespace `@NowoJoinLinkKitBundle` (REQ-TWIG-002), file in `src/Resources/views/
 | --- | --- | --- | --- |
 | `join.html.twig` | `@NowoUiKitBundle/page/auth.html.twig` | `nowo_ui_auth_body`: the preview details above the scaffold's own body | `page` (the UiKit `AuthPage`: title, intro, error, form, links), `view` (`JoinPreviewView` on the preview page, null on message pages) |
 
-`view.preview` is the host's `JoinPreview`: `title`, `startsAt`, `timezone`, `subtitle`, `imagePath`, `extra`;
-`view.expiresAt` is the link's expiry. Every field is rendered escaped; extra keys go through `|trans` in the default
+`view.preview` is the host's `JoinPreview`: `title`, `startsAt`, `timezone`, `subtitle`, `imagePath`, `extra`,
+`startsAtDateOnly`; `view.expiresAt` is the link's expiry. Dates go through the filter
+`|nowo_join_link_date(timezone, date_only = false)`: in the preview's `timezone` (else the date's own zone), localized in
+the request locale with ext-intl (`IntlDateFormatter` medium date, plus the short time unless `date_only`), `Y-m-d` /
+`Y-m-d H:i` without ext-intl or for a locale ICU refuses. A date-only start (`startsAtDateOnly`) is a calendar day: its
+`Y-m-d` as given, never converted into `timezone`, shown without time or zone, `<time datetime="Y-m-d">`; a dated start
+keeps the zone in brackets. Every field is rendered escaped; extra keys go through `|trans` in the default
 translation domain (the host's `messages` catalogue holds them). The template emits no OpenGraph tags and no inline
 script or style; markup uses UiKit theme classes and `data-testid` hooks.
 
 The page contract (REQ-UI-003) is checked by `tests/Integration/Contract/PageContractTest.php` on UiKit's
-`PageContractTestCase`, for the preview with the Join form, the visitor and member previews and every message page
+`PageContractTestCase`, for the preview with the Join form, the visitor and member previews, a date-only start and every message page
 (gone, refused, not found, rate limited, conflict), with strict missing-translation checks; the only accepted missing
 id is the fixture's preview extra key, which is host data.
 

@@ -266,7 +266,8 @@ interface JoinResourceProviderInterface
 
 - `JoinPreview` (VO): `string title` (≤ 120), `?\DateTimeImmutable startsAt`, `?string timezone` (IANA),
   `?string subtitle` (≤ 160), `?string imageUrl` (same-origin path only), `array<string, scalar> extra` (≤ 8 keys,
-  ≤ 160 chars each, rendered escaped). The type has no slot for members, counts, e-mails or ids by design; the
+  ≤ 160 chars each, rendered escaped), `bool startsAtDateOnly` (0.1.1, default false: the start is a calendar day,
+  shown localized without a time). The type has no slot for members, counts, e-mails or ids by design; the
   contract test kit greps the rendered preview for the seeded e-mail and member names (must be absent).
 - `JoinActorResolverInterface`: `fromUser(object $user): ?ActorRef` (default: `getUserIdentifier()`; null = not
   eligible, e.g. unverified or paused account ⇒ `JOIN_005 not_eligible` with a host message key).

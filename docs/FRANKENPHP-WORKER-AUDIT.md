@@ -32,7 +32,7 @@ runtime option) is only how a host gets there.
 | Access events | `JoinLinkAccessCheckEvent` holds its grant / deny flag on the per-decision event object | Ok |
 | Write units | One unit per write; nothing survives the closure; a closed host entity manager is repaired by the unit's `doctrine` registry | Ok |
 | Entity managers | Never persisted, flushed, cleared or reset by the bundle (DBAL only) | Ok |
-| Twig | The extension reads the current request on every call | Ok |
+| Twig | The extension reads the current request (session, locale) on every call; it keeps only whether ext-intl is loaded | Ok |
 | Providers | Host code: the contract test kit checks the rules it can observe; a provider must be stateless | Host |
 | `exit` / `die` | None in `src/` | Ok |
 
