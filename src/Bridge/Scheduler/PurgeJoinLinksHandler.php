@@ -13,7 +13,7 @@ use Symfony\Component\Messenger\Attribute\AsMessageHandler;
  * Runs the purge of {@see PurgeJoinLinks}: what `nowo:join-link-kit:purge` does. Idempotent (a second run finds
  * nothing); a failure is rethrown for the transport and the next tick tries again.
  */
-#[AsMessageHandler]
+#[AsMessageHandler(handles: PurgeJoinLinks::class)]
 final readonly class PurgeJoinLinksHandler
 {
     /**

@@ -11,7 +11,7 @@ Fixes from a host application's adoption of 0.1.0. No breaking change; see [UPGR
 
 ### Changed
 
-- The three console commands carry `#[AsCommand]` and `PurgeJoinLinksHandler` carries `#[AsMessageHandler]` (the explicit service tags stay, behaviour unchanged).
+- The three console commands carry `#[AsCommand]` and `PurgeJoinLinksHandler` carries `#[AsMessageHandler(handles: PurgeJoinLinks::class)]` (the explicit service tags stay, behaviour unchanged).
 
 ### Fixed
 
