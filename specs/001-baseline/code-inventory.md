@@ -2,11 +2,11 @@
 
 **Baseline spec**: [`spec.md`](spec.md)  
 **Package**: `nowo-tech/join-link-kit-bundle`  
-**Last audited**: 2026-12-14 (0.1.0, branch `feat/0.1.0`)
+**Last audited**: 2026-12-17 (0.1.0 + host-adoption fix c44738c, `main`)
 
 Scope: every file under `src/` (PHP classes, interfaces and enums, the Doctrine XML mappings, the Twig template, the
 translation catalogues; `src/Testing` ships with the package and counts as production). Audit command:
-`find src -type f | wc -l` → **130**. Requirement IDs are defined in [`spec.md`](spec.md#functional-requirements).
+`find src -type f | wc -l` → **131**. Requirement IDs are defined in [`spec.md`](spec.md#functional-requirements).
 
 | Source file | Spec section | Requirement IDs |
 | --- | --- | --- |
@@ -142,5 +142,5 @@ translation catalogues; `src/Testing` ships with the package and counts as produ
 | `src/Resources/views/join.html.twig` | Web pages | FR-WEB-001 |
 | `src/Testing/JoinResourceProviderContractTestCase.php` | Contract test kit | FR-TESTKIT-001 |
 
-| Total production sources | 130 / 130 |
+| Total production sources | 131 / 131 |
 | --- | --- |

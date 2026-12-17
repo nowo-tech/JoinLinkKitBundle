@@ -9,6 +9,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 Fixes from a host application's adoption of 0.1.0. No breaking change; see [UPGRADING](UPGRADING.md#to-011).
 
+### Changed
+
+- The three console commands carry `#[AsCommand]` and `PurgeJoinLinksHandler` carries `#[AsMessageHandler]` (the explicit service tags stay, behaviour unchanged).
+
 ### Fixed
 
 - **AuthKit sign-in / sign-up on `/j`**: with `web.login_route` / `web.register_route` left null, the join page showed

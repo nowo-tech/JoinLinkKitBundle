@@ -7,6 +7,7 @@ namespace Nowo\JoinLinkKitBundle\Infrastructure\Symfony\Command;
 use Nowo\JoinLinkKitBundle\Application\JoinLinkOperations;
 use Nowo\JoinLinkKitBundle\Domain\Exception\InvalidValueException;
 use Nowo\JoinLinkKitBundle\Domain\Model\ActorRef;
+use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputArgument;
 use Symfony\Component\Console\Input\InputInterface;
@@ -27,6 +28,7 @@ use const JSON_UNESCAPED_UNICODE;
  * clears it as issuer and revoker. `--export` prints what is held about the actor (JSON) instead, without changing
  * anything.
  */
+#[AsCommand(name: 'nowo:join-link-kit:actor:forget', description: 'Forget an actor (acceptances deleted, issuer / revoker cleared), or export what is held about it.')]
 final class ActorForgetCommand extends Command
 {
     /**
@@ -43,7 +45,6 @@ final class ActorForgetCommand extends Command
     protected function configure(): void
     {
         $this
-            ->setDescription('Forget an actor (acceptances deleted, issuer / revoker cleared), or export what is held about it.')
             ->addArgument('ref', InputArgument::REQUIRED, 'The actor reference (user identifier)')
             ->addOption('export', null, null, 'Print the actor\'s acceptances and issued links as JSON instead');
     }

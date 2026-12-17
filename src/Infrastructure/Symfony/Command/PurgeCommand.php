@@ -7,6 +7,7 @@ namespace Nowo\JoinLinkKitBundle\Infrastructure\Symfony\Command;
 use Nowo\JoinLinkKitBundle\Application\JoinLinkOperations;
 use Nowo\JoinLinkKitBundle\Domain\Exception\InvalidValueException;
 use Nowo\JoinLinkKitBundle\Domain\Model\ResourceRef;
+use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
@@ -20,6 +21,7 @@ use function sprintf;
  * their acceptances; with `--resource-type` and `--resource-id`, every link of that resource. Batches of 500; exit 1
  * on a lock conflict (run it again).
  */
+#[AsCommand(name: 'nowo:join-link-kit:purge', description: 'Delete closed join links past retention, or every link of one resource.')]
 final class PurgeCommand extends Command
 {
     /**
@@ -36,7 +38,6 @@ final class PurgeCommand extends Command
     protected function configure(): void
     {
         $this
-            ->setDescription('Delete closed join links past retention, or every link of one resource.')
             ->addOption('resource-type', null, InputOption::VALUE_REQUIRED, 'Purge every link of this resource type (with --resource-id)')
             ->addOption('resource-id', null, InputOption::VALUE_REQUIRED, 'Purge every link of this resource id (with --resource-type)');
     }
