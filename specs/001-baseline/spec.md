@@ -104,9 +104,41 @@ test kit in `src/Testing`. The manage UI, the JSON API v1 and QR codes are 0.2.0
 | FR-SETTINGS-001 | Runtime settings port (REQ-RUNTIME-004): `.env` or database values, clamped, env-only settings kept from the configuration. |
 | FR-I18N-001 | Translations of the pages in 10 locales (domain `NowoJoinLinkKitBundle`). |
 
+## Key entities
+
+- **JoinLink**: one issued link of a resource (`<prefix>join_link`): SHA-256 token hash and 4-character hint, label, expiry, max uses, use counter, status (active, expired, revoked, exhausted), issuer and revoker references. The token itself is never stored.
+- **JoinLinkAcceptance**: the unique (link, actor) record of one acceptance (`<prefix>join_link_acceptance`), `pending_grant` then `joined`; a member the host removed is refused (`removed`).
+- **JoinLinkResourceLock**: the per-resource lock row (`<prefix>join_link_resource_lock`) that serialises issuing and the active-link cap.
+- **ResourceRef** / **ActorRef** / **JoinLinkId**: exact, validated identifier value objects (REQ-SEC-006).
+- **Resource provider** (`JoinResourceProviderInterface`): the host's side of a resource type (preview, can-issue, grant); the bundle never owns resources or membership.
+
 ## Success criteria
 
-- PHPUnit 100 % line coverage of `src/`; database suite on SQLite, MySQL 8.4 and 9.7, MariaDB 11.4 and PostgreSQL,
+- **SC-001**: PHPUnit 100 % line coverage of `src/`; database suite on SQLite, MySQL 8.4 and 9.7, MariaDB 11.4 and PostgreSQL,
   including the two-connection race tests.
-- PHPStan max, Deptrac 0 violations, igor (worker state) clean.
-- Demo e2e: issue as owner, open signed out, sign in, join, revoked link 410, unknown link 404.
+- **SC-002**: PHPStan max, Deptrac 0 violations, igor (worker state) clean.
+- **SC-003**: Demo e2e: issue as owner, open signed out, sign in, join, revoked link 410, unknown link 404.
+- **SC-004**: 100 % code inventory: every tracked file under `src/` (`git ls-files src`) appears in [`code-inventory.md`](code-inventory.md) and maps to a requirement id above.
+
+## Non-goals
+
+- The manage UI, the JSON API v1 and QR codes (0.2.0, [`docs/ROADMAP.md`](../../docs/ROADMAP.md)).
+- Owning users, resources or membership: the host does, through the provider.
+- Sending the link (chat, e-mail): the host shares it.
+- Storing or logging a plaintext token (only the SHA-256 hash and a hint are kept).
+
+## Assumptions
+
+- The host provides authentication (a security user identifier) and the resource provider for every exposed type.
+- Standard Symfony hosts use the attribute mapping on the default connection; DDD hosts use the XML mapping and their own ports (REQ-ARCH-001).
+- The kernel may be kept between requests (FrankenPHP worker mode); nothing is memoised between requests.
+
+## Validation commands
+
+```bash
+make qa              # cs-check, phpstan, deptrac, tests
+make test-coverage   # 100 % PHP line coverage of src/
+make release-check   # everything above plus igor, translations and the demo checks
+make test-with-db    # the real-database suites (as CI)
+```
+

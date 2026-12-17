@@ -10,6 +10,7 @@ use Nowo\JoinLinkKitBundle\Domain\Link\JoinLinkStatus;
 use Nowo\JoinLinkKitBundle\Domain\Model\JoinLinkId;
 use Nowo\JoinLinkKitBundle\Domain\Model\ResourceRef;
 use Psr\Clock\ClockInterface;
+use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Helper\Table;
 use Symfony\Component\Console\Input\InputArgument;
@@ -26,6 +27,7 @@ use const DATE_ATOM;
  * `nowo:join-link-kit:list <type> <id>`: the links of a resource (id, status, label, hint, role, uses, expiry; never a
  * token), newest first, one page (`--after` for the next).
  */
+#[AsCommand(name: 'nowo:join-link-kit:list', description: 'List the join links of a resource (never shows a token).')]
 final class ListCommand extends Command
 {
     /**
@@ -42,7 +44,6 @@ final class ListCommand extends Command
     protected function configure(): void
     {
         $this
-            ->setDescription('List the join links of a resource (never shows a token).')
             ->addArgument('type', InputArgument::REQUIRED, 'Resource type')
             ->addArgument('id', InputArgument::REQUIRED, 'Resource id')
             ->addOption('status', null, InputOption::VALUE_REQUIRED, 'active, expired, revoked or exhausted')

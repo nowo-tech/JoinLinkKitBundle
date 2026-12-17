@@ -159,7 +159,6 @@ per checkout and printed by `make -C demo/symfony8 users`. Run it with `make -C 
 ## Documentation
 
 - [Installation](docs/INSTALLATION.md)
-- [Flex recipe](docs/RECIPE.md)
 - [Configuration](docs/CONFIGURATION.md)
 - [Usage](docs/USAGE.md)
 - [Contributing](docs/CONTRIBUTING.md)
@@ -175,6 +174,7 @@ per checkout and printed by `make -C demo/symfony8 users`. Run it with `make -C 
 
 ### Additional documentation
 
+- [Flex recipe](docs/RECIPE.md)
 - [Architecture](docs/ARCHITECTURE.md)
 - [Concurrency](docs/CONCURRENCY.md)
 - [FrankenPHP worker audit](docs/FRANKENPHP-WORKER-AUDIT.md)
