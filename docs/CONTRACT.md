@@ -40,7 +40,7 @@ differently from the text below is listed in [§24](#24-010-deviations-from-this
 - [19. Test strategy (PHPUnit, 100 % PHP coverage, real databases)](#19-test-strategy-phpunit-100--php-coverage-real-databases)
 - [20. Consumer sketches (informative)](#20-consumer-sketches-informative)
   - [20.1 First consumer app (DDD host)](#201-first-consumer-app-ddd-host)
-  - [20.2 open-fairshare (standard Symfony, MySQL)](#202-open-fairshare-standard-symfony-mysql)
+  - [20.2 Second consumer app (standard Symfony, MySQL)](#202-second-consumer-app-standard-symfony-mysql)
 - [21. REQ mapping](#21-req-mapping)
 - [22. Answers](#22-answers)
 - [23. Answers (2026-12-13)](#23-answers-2026-12-13)
@@ -550,7 +550,7 @@ custom checker and actor resolver).
   `purgeResource()` in the purge unit.
 - Revoke vs accept: covered by the bundle's test plus the app's browser test.
 
-### 20.2 open-fairshare (standard Symfony, MySQL)
+### 20.2 Second consumer app (standard Symfony, MySQL)
 
 - Today: `expense_group.invite_code` = 16 hex chars (64 bits) in clear, unique, never expires, not revocable or
   rotatable; `GET|POST /join/{code}` adds the member on **GET** (forced join while signed in), no preview, no limiter.
