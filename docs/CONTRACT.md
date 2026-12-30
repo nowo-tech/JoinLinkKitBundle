@@ -2,7 +2,7 @@
 
 Status 2026-12-13: **v1.0, answered.** The owner accepted every Q-JL question as recommended ([§23](#23-answers-2026-12-13)).
 Repository `nowo-tech/JoinLinkKitBundle` (public, MIT); the package `nowo-tech/join-link-kit-bundle` is registered on
-Packagist. First consumers: a first consumer app (event plans, DDD host) and open-fairshare (expense groups). What 0.1.0 implements
+Packagist. First consumers: a first consumer app (event plans, DDD host) and a second one (expense groups, standard Symfony). What 0.1.0 implements
 differently from the text below is listed in [§24](#24-010-deviations-from-this-contract); the code and
 [CONFIGURATION.md](CONFIGURATION.md) are the reference for 0.1.0.
 
@@ -75,7 +75,7 @@ differently from the text below is listed in [§24](#24-010-deviations-from-this
 | Source | Version read | What was read |
 | --- | --- | --- |
 | First consumer app | product, architecture and test notes; its API description | Invitation as hash-only token, minimal preview for an invited-not-accepted visitor, purge of a whole plan, revoke-vs-accept race; issue / revoke / preview / accept endpoints with 404 / 409 / 410 / 429 problems |
-| open-fairshare | `master` @ `e590577` | `ExpenseGroup::$inviteCode` (`bin2hex(random_bytes(8))`, clear, unique), `GroupController::join()` `GET|POST /join/{code}` joins on GET, no expiry / revoke / preview / limiter |
+| Second consumer app | private | Existing invite codes of an expense group, used as a requirements source |
 | AuthKitBundle | local `v2.10.0` | `docs/INVITATIONS.md` (hash-only token, session move, single use, grant handler, purge), `docs/LOGIN-TARGET.md` (guard, voters) |
 | ShortLinkBundle | local `v1.0.0` README | Public stateless `/s/{code}` redirect, 7-char base62 codes stored in clear, click log |
 | QrCodeBundle | local `v1.15.0` README | `QrCodeService` PNG data URI, URL policy / allowlist |
@@ -94,7 +94,7 @@ differently from the text below is listed in [§24](#24-010-deviations-from-this
 | F5 | "Host adds the membership in its own transaction" vs "consume a use exactly once" | Claim and grant in **one** transaction: the bundle opens a unit on the configured connection (default = host's default); a host transaction already open turns it into a savepoint, so a DDD host can call the operation from its own command handler. Different connection = documented at-least-once with an idempotent `grant()` (Q-JL-6) |
 | F6 | The issuer may lose the right to invite after issuing (demoted co-organiser, left the plan) | At accept the bundle re-checks `canIssue(issuer, resource)` through the access checker by actor ref; false ⇒ the link behaves as revoked (`JOIN_003`) and an event tells the host. Q-JL-7 |
 | F7 | AuthKit invitations already cover "e-mail someone a link that creates an account"; `invite_only` registration closes self sign-up | Boundary in §2; JoinLinkKit never creates accounts nor sends e-mail; in `invite_only` hosts a join link does **not** open registration (Q-JL-8) |
-| F8 | open-fairshare joins on `GET /join/{code}` (forced join via any `<img src>` while signed in), code in clear, no expiry | Accept is POST + CSRF only; migration sketch §20.2 |
+| F8 | Joining on a GET request lets any page force a join (an `<img src>` while signed in); codes in clear that never expire cannot be withdrawn | Accept is POST + CSRF only; links expire and can be revoked; migration sketch §20.2 |
 | F9 | Unknown vs expired vs revoked answers: a 256-bit token cannot be enumerated, so distinct answers leak only to holders of a once-valid link | 404 neutral for unknown / resource gone; 410 with reason for expired / revoked / used up (helps "ask the organiser for a new link"). Q-JL-5 |
 | F10 | LoginThrottleBundle only throttles firewall logins | Generic limits via `symfony/rate-limiter` factories configured by the bundle; LoginThrottle stays the host's login protection |
 
@@ -313,7 +313,7 @@ interface JoinResourceProviderInterface
 | `list` | user, resource, status filter, keyset cursor | Snapshots (hint, label, uses, status); 50 per page |
 | `preview` | `PresentedToken` | `JoinPreviewView` (preview + link status + `canAccept` + whether the viewer is signed in / already member); limiter `preview` + `miss` |
 | `accept` | user, `PresentedToken` | `JoinResult` (§10) |
-| `purgeResource` | resource (host call, no user) | Revokes `purged` and deletes all links of a resource (a deleted plan, open-fairshare group delete) |
+| `purgeResource` | resource (host call, no user) | Revokes `purged` and deletes all links of a resource (a deleted plan, an expense group delete) |
 | `forgetActor` / `exportActor` | actor ref | GDPR (§14) |
 
 ## 10. Accept semantics and concurrency (REQ-RUNTIME-003)
@@ -552,11 +552,10 @@ custom checker and actor resolver).
 
 ### 20.2 Second consumer app (standard Symfony, MySQL)
 
-- Today: `expense_group.invite_code` = 16 hex chars (64 bits) in clear, unique, never expires, not revocable or
-  rotatable; `GET|POST /join/{code}` adds the member on **GET** (forced join while signed in), no preview, no limiter.
-- With the bundle: provider `expense_group` (`grant()` = `GroupMember` add, idempotent by user), group page embeds the
-  LinkPanel (0.2) or a "Create link" button (0.1 operations); old route answers 410 "ask for a new link" for one
-  release, then removed; migration drops `invite_code` (codes are not imported: they are clear-text and non-expiring).
+- Starting point: a host that keeps one long-lived invite code per expense group.
+- With the bundle: provider `expense_group` (`grant()` adds the member, idempotent by user), group page embeds the
+  LinkPanel (0.2) or a "Create link" button (0.1 operations); the old route answers 410 "ask for a new link" for one
+  release, then removed; the migration drops the old codes and does not import them.
 
 ## 21. REQ mapping
 
