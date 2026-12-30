@@ -11,6 +11,7 @@
   - [Columns](#columns)
 - [Routes and access control](#routes-and-access-control)
 - [Optional packages](#optional-packages)
+  - [Twig Extra](#twig-extra)
 - [First provider and first link](#first-provider-and-first-link)
 
 ## Require the package
